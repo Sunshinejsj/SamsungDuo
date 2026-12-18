@@ -303,6 +303,45 @@ public final class TrioOverlay {
         }
     }
 
+    /**
+     * ★ 5GA：判据（TrioState.sOverrideNetType）刚变化时调用。
+     *
+     * <p>hook 跑在系统判图标的线程，不能直接碰 View；这里切主线程，
+     * 【无视 2s 限频】立即重采样一次制式（刷新 TrioState.sMobileType），
+     * 再把结果同步到每个活着的叠加层并立刻重绘。
+     * 否则判据虽然对了，界面要等下一次 5s 轮询才变——
+     * 用户看到的正是"原生已经 5GA，我们的还是 5G"。
+     */
+    static void refreshNetworkType() {
+        try {
+            MAIN.post(() -> {
+                try {
+                    TrioState.pollSimsNow(); // 无视限频，按新判据重算 sMobileType
+                    final String type = TrioState.sMobileType;
+                    for (TrioOverlay inst : sLiveMap.values()) {
+                        if (inst == null || inst.glyph == null) {
+                            continue;
+                        }
+                        inst.state.mobileType = type;
+                        inst.glyph.invalidate();
+                        if (inst.sideSignal != null) {
+                            inst.sideSignal.invalidate();
+                        }
+                        if (inst.sideType != null) {
+                            inst.sideType.invalidate();
+                        }
+                        if (inst.sidePerf != null) {
+                            inst.sidePerf.invalidate();
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // 刷新失败绝不能影响系统
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 陪衬的种类：环外信号读数 / 环外网络类型标签。 */
     private static final int SIDE_SIGNAL = 0;
     private static final int SIDE_TYPE = 1;
@@ -794,10 +833,13 @@ public final class TrioOverlay {
             //   跳过宽度兜底）。结果是锁屏从 93px 跳到 124px，随后一路引出"被窗口
             //   边界剪切 / 封顶 / 三处不一致"等一连串问题，用户反馈"越改越离谱"，
             //   已整段撤回，恢复原样：三处一律受这条兜底约束。
-            if (containerW > 0) {
-                // 容器里通常有 3~4 个图标（电池/信号/网速/三合一），
-                // 三合一最多占 RATIO 比例，剩下的留给原生图标。
-                final int share = (int) (containerW * SIZE_RATIO);
+            // ★ 防抢：夹紧基准改用整条栏宽 rootW（稳定、不含三合一自身），与胶囊同源。
+            //   原基准 containerW 是挂载容器，里面有三合一自己 + OneuiXP 的图标：
+            //   >100% 时 w 撑大容器 → containerW 跟着变 → 与别的模块抢布局 → 圆环被裁。
+            //   胶囊在 908 另有 rootW 夹紧、不受此处影响；圆环/矩形共用方形路径，一并修正。
+            final int clampW = (rootW > 0) ? rootW : containerW;
+            if (clampW > 0) {
+                final int share = (int) (clampW * SIZE_RATIO);
                 w = Math.min(w, share);
             }
             // 下限保护：容器很小时也别缩到不可见（小于 INK_W 的一半会完全糊掉）
