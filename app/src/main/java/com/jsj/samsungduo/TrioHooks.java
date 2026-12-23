@@ -121,10 +121,8 @@ public final class TrioHooks {
         // ★ v58：真正的取色路径（浅色背景下和别的图标一起变深）。
         final int darkHooks = hookDarkReceivers(module, cl);
         n += darkHooks;
-        // ★ 5GA 判据：hook TelephonyDisplayInfo.getOverrideNetworkType()（SystemUI 判图标的同一入口）。
+        // ★ 5GA 判据：hook TelephonyDisplayInfo.getOverrideNetworkType()。
         n += hookDisplayInfo(module, cl);
-        // ★ 5GA 判据可靠触发源：hook toDisplayIconKey(int)，系统每次判图标必走，读 arg0。
-        n += hookToDisplayIconKey(module, cl);
         // ★ OneuiXP 专用补丁：**已停用**（用户 2026-10-22 弃用 OneuiXP）。
         //   这两组 hook 纯粹是"防御别的模块"的：别的模块（含 OneuiXP）会周期性把
         //   状态栏祖先的 clipChildren/clipToPadding 设回 true（OneuiXP 甚至反射
@@ -1018,45 +1016,6 @@ public final class TrioHooks {
             } catch (Throwable ignored) {
             }
             return r;
-        });
-    }
-
-    /**
-     * ★ 5GA 判据的可靠触发源：hook {@code MobileMappings.toDisplayIconKey(int)}。
-     *
-     * <p>反编译实证（One UI 8，_ref2/c3full.txt:651032）：状态栏 pipeline 每次判图标，
-     * 都把 {@code TelephonyDisplayInfo.getOverrideNetworkType()} 的返回值原样传给本方法：
-     * {@code toDisplayIconKey(override)}。getter 只在系统认为"需要重算图标"时被偶然调用，
-     * 本方法则是判图标的必经入口，覆盖系统首次把信号判成 5GA 的那一次更新。
-     *
-     * <p>只读 arg0、不改返回值、不碰系统任何 View / 状态。取到的值与 getter hook 同源，
-     * 写进同一个 {@link TrioState#sOverrideNetType}，两者互相兜底。
-     */
-    private static int hookToDisplayIconKey(XposedModule module, ClassLoader cl) {
-        final Class<?> c = Refl.cls("com.android.settingslib.mobile.MobileMappings", cl);
-        if (c == null) {
-            log(LOG_WARN, "MobileMappings missing (toDisplayIconKey)");
-            return 0;
-        }
-        final Method m = Refl.method(c, "toDisplayIconKey", int.class);
-        if (m == null) {
-            log(LOG_WARN, "toDisplayIconKey(int) missing");
-            return 0;
-        }
-        return hook(module, m, "samsungduo-display-key", chain -> {
-            try {
-                final Object arg = chain.getArg(0);
-                if (arg instanceof Integer) {
-                    final int ov = (Integer) arg;
-                    if (ov != TrioState.sOverrideNetType) {
-                        TrioState.sOverrideNetType = ov;
-                        log(LOG_INFO, "sigcfg displayinfo(key): override=" + ov);
-                        TrioOverlay.refreshNetworkType();
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-            return chain.proceed();
         });
     }
 
