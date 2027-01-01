@@ -800,6 +800,69 @@ private fun LazyListScope.generalTab(
                 enabled = a.glyph,
                 onSelectedIndexChange = { index -> update { repo -> repo.setTrioStyle(index) } },
             )
+            // ★ v113：左侧读数（时间 + 网速）——仅圆环/矩形/三层环，胶囊除外。
+            if (!a.capsule) {
+                SwitchPreference(
+                    checked = settings.clockLeft,
+                    onCheckedChange = { value -> update { it.setClockLeft(value) } },
+                    title = stringResource(R.string.clock_left_title),
+                    summary = stringResource(R.string.clock_left_summary),
+                    insideMargin = SettingsItemMargin,
+                    enabled = a.glyph,
+                )
+                if (settings.clockLeft) {
+                    val speedPositions = listOf(
+                        stringResource(R.string.left_speed_pos_top),
+                        stringResource(R.string.left_speed_pos_bottom),
+                        stringResource(R.string.left_speed_pos_off),
+                    )
+                    OverlayDropdownPreference(
+                        items = speedPositions,
+                        selectedIndex = settings.leftSpeedPos.coerceIn(0, speedPositions.lastIndex),
+                        title = stringResource(R.string.left_speed_pos_title),
+                        summary = stringResource(R.string.left_speed_pos_summary),
+                        insideMargin = SettingsItemMargin,
+                        enabled = a.glyph,
+                        onSelectedIndexChange = { index -> update { it.setLeftSpeedPos(index) } },
+                    )
+                    val speedStyles = listOf(
+                        stringResource(R.string.left_speed_style_custom),
+                        stringResource(R.string.left_speed_style_native),
+                    )
+                    OverlayDropdownPreference(
+                        items = speedStyles,
+                        selectedIndex = settings.leftSpeedStyle.coerceIn(0, speedStyles.lastIndex),
+                        title = stringResource(R.string.left_speed_style_title),
+                        summary = stringResource(R.string.left_speed_style_summary),
+                        insideMargin = SettingsItemMargin,
+                        enabled = a.glyph,
+                        onSelectedIndexChange = { index -> update { it.setLeftSpeedStyle(index) } },
+                    )
+                    // ★ v114：自定义单行网速的刷新间隔（1 / 2 / 3 秒三选一），默认 3。
+                    if (settings.leftSpeedPos != Prefs.SPEED_POS_OFF
+                        && settings.leftSpeedStyle == Prefs.SPEED_STYLE_CUSTOM
+                    ) {
+                        val speedIntervals = listOf(
+                            stringResource(R.string.left_speed_interval_1s),
+                            stringResource(R.string.left_speed_interval_2s),
+                            stringResource(R.string.left_speed_interval_3s),
+                        )
+                        OverlayDropdownPreference(
+                            items = speedIntervals,
+                            selectedIndex = (settings.leftSpeedInterval.coerceIn(
+                                Prefs.MIN_LEFT_SPEED_INTERVAL, Prefs.MAX_LEFT_SPEED_INTERVAL)
+                                - Prefs.MIN_LEFT_SPEED_INTERVAL),
+                            title = stringResource(R.string.left_speed_interval_title),
+                            summary = stringResource(R.string.left_speed_interval_summary),
+                            insideMargin = SettingsItemMargin,
+                            enabled = a.glyph,
+                            onSelectedIndexChange = { index ->
+                                update { it.setLeftSpeedInterval(index + Prefs.MIN_LEFT_SPEED_INTERVAL) }
+                            },
+                        )
+                    }
+                }
+            }
             // ★ v112：下拉面板样式单独选择——状态栏/锁屏继续用主样式，下拉用独立样式。
             SwitchPreference(
                 checked = settings.shadeStyleSplit,
@@ -1320,6 +1383,20 @@ private fun LazyListScope.geometryTab(
                     valueTextSuffix = "%",
                     enabled = a.glyph && a.wifi,
                     onValueChange = { v -> update { it.setWifiScale(v) } },
+                )
+            }
+            // ★ v113：左侧读数大小（时间 + 网速）——仅圆环/矩形/三层环且开启左侧时间时显示。
+            if (settings.clockLeft && !a.capsule) {
+                IntSlider(
+                    value = settings.leftReadoutScale.coerceIn(
+                        Prefs.MIN_LEFT_READOUT_SCALE, Prefs.MAX_LEFT_READOUT_SCALE),
+                    min = Prefs.MIN_LEFT_READOUT_SCALE,
+                    max = Prefs.MAX_LEFT_READOUT_SCALE,
+                    title = stringResource(R.string.left_readout_scale_title),
+                    summary = stringResource(R.string.left_readout_scale_summary),
+                    valueTextSuffix = "%",
+                    enabled = a.glyph,
+                    onValueChange = { v -> update { it.setLeftReadoutScale(v) } },
                 )
             }
         }

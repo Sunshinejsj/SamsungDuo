@@ -405,6 +405,18 @@ public final class Prefs {
     /** ★ v112：下拉面板的独立样式（0–3，仅 {@link #KEY_SHADE_STYLE_SPLIT} 开时生效）。 */
     public static final String KEY_SHADE_STYLE = "shade_style";
 
+    // ---- ★ v113：左侧读数（时间 + 网速），仅圆环/矩形/三层环，胶囊除外 ----
+    /** 时间移至图标左侧：隐藏系统状态栏左侧时钟，在三合一图标左侧显示时间（靠右）。 */
+    public static final String KEY_CLOCK_LEFT = "clock_left";
+    /** 左侧网速位置：0=网速在上（A）、1=网速在下（B）、2=不显示网速（C）。 */
+    public static final String KEY_LEFT_SPEED_POS = "left_speed_pos";
+    /** 左侧网速样式：0=自定义单行（上下行合计）、1=系统原生（不自绘、交给系统）。 */
+    public static final String KEY_LEFT_SPEED_STYLE = "left_speed_style";
+    /** 左侧读数大小百分比（60–140），同时作用于时间与网速。 */
+    public static final String KEY_LEFT_READOUT_SCALE = "left_readout_scale_pct";
+    /** 自定义网速刷新间隔（秒，1–10），默认 3（与三星原生网速一致）。 */
+    public static final String KEY_LEFT_SPEED_INTERVAL = "left_speed_interval_sec";
+
     /**
      * ★ v72：<b>防烧屏</b>总开关。
      *
@@ -554,6 +566,22 @@ public final class Prefs {
      * degrades to the ring rather than to a blank glyph.
      */
     public static final int DEF_TRIO_STYLE = STYLE_RING;
+
+    // ★ v113：左侧读数（时间 + 网速）枚举。
+    /** 网速在上、时间在下（A，FucSuperX 同款）。 */
+    public static final int SPEED_POS_TOP = 0;
+    /** 时间在上、网速在下（B）。 */
+    public static final int SPEED_POS_BOTTOM = 1;
+    /** 仅时间，不显示网速（C）。 */
+    public static final int SPEED_POS_OFF = 2;
+    public static final int MIN_SPEED_POS = SPEED_POS_TOP;
+    public static final int MAX_SPEED_POS = SPEED_POS_OFF;
+    /** 自定义单行网速（上下行合计，自绘）。 */
+    public static final int SPEED_STYLE_CUSTOM = 0;
+    /** 系统原生网速（不自绘、不接管）。 */
+    public static final int SPEED_STYLE_NATIVE = 1;
+    public static final int MIN_SPEED_STYLE = SPEED_STYLE_CUSTOM;
+    public static final int MAX_SPEED_STYLE = SPEED_STYLE_NATIVE;
 
     /** The signal is the glyph's own level dots, exactly as shipped. */
     public static final int SIGNAL_IN_RING = 0;
@@ -852,6 +880,14 @@ public final class Prefs {
     public static final int DEF_GLYPH_SCALE_SHADE = 100;
     public static final boolean DEF_SHADE_STYLE_SPLIT = false;
     public static final int DEF_SHADE_STYLE = STYLE_RING;
+
+    // ★ v113：左侧读数——默认关（不改变现有状态栏布局）。
+    public static final boolean DEF_CLOCK_LEFT = false;
+    public static final int DEF_LEFT_SPEED_POS = 0;
+    public static final int DEF_LEFT_SPEED_STYLE = 0;
+    public static final int DEF_LEFT_READOUT_SCALE = 100;
+    /** ★ v114：网速刷新间隔默认 3 秒（与三星原生 NetspeedViewController 一致）。 */
+    public static final int DEF_LEFT_SPEED_INTERVAL = 3;
     /**
      * v72：默认<b>开</b>防烧屏 —— 屏幕残影不可逆，默认保护比默认裸奔安全，
      * 且默认幅度小到看不出来；不喜欢可在设置里关掉。
@@ -1024,6 +1060,12 @@ public final class Prefs {
     public static final int MIN_GLYPH_SCALE = 60;
     public static final int MIN_WIFI_SCALE = 60;
     public static final int MAX_WIFI_SCALE = 140;
+    /** ★ v113：左侧读数（时间 + 网速）大小百分比范围，与 Wi-Fi 弧大小同档。 */
+    public static final int MIN_LEFT_READOUT_SCALE = 60;
+    public static final int MAX_LEFT_READOUT_SCALE = 140;
+    /** ★ v114：网速刷新间隔范围（秒）：1 / 2 / 3 三档。 */
+    public static final int MIN_LEFT_SPEED_INTERVAL = 1;
+    public static final int MAX_LEFT_SPEED_INTERVAL = 3;
     /**
      * ★ 「解除尺寸限制」**开启**时的整体尺寸上限 = 130。
      * 130% 是**实机实测**的物理上限：视图 124px，在状态栏行里上下各溢约 8.5px，

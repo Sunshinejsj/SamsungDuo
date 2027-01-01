@@ -29,6 +29,25 @@
     <string name="trio_style_triple">Triple ring</string>
     <string name="triple_single_sim_dual_title">Two signal rows on single SIM</string>
     <string name="triple_single_sim_dual_summary">Triple ring only: draw two signal arcs even with one SIM, copying the active SIM level into the inner arc.</string>
+    <!-- ★ v113: left readouts (time + network speed) -->
+    <string name="clock_left_title">Move time left of icon</string>
+    <string name="clock_left_summary">Shows the time right-aligned left of the trio icon. Ring / Rect / Triple ring only (not Capsule). Hide the native clock and native speed yourself; this module does not touch the system status bar.</string>
+    <string name="left_speed_pos_title">Speed position</string>
+    <string name="left_speed_pos_summary">Custom speed is the uplink + downlink total, refreshed every second. Pick No speed to show the time only.</string>
+    <string name="left_speed_pos_top">Speed above (time below)</string>
+    <string name="left_speed_pos_bottom">Speed below (time above)</string>
+    <string name="left_speed_pos_off">No speed (time only)</string>
+    <string name="left_speed_style_title">Speed style</string>
+    <string name="left_speed_style_summary">Custom single line stacks with the time; System native leaves speed to the system UI and does not stack.</string>
+    <string name="left_speed_style_custom">Custom single line</string>
+    <string name="left_speed_interval_title">Speed refresh interval</string>
+    <string name="left_speed_interval_summary">How often the custom speed refreshes; 3 s by default, matching Samsung native speed.</string>
+    <string name="left_speed_interval_1s">1 s</string>
+    <string name="left_speed_interval_2s">2 s</string>
+    <string name="left_speed_interval_3s">3 s</string>
+    <string name="left_speed_style_native">System native</string>
+    <string name="left_readout_scale_title">Left readout size</string>
+    <string name="left_readout_scale_summary">Overall size of the time and speed, relative to the icon height.</string>
 
 
 

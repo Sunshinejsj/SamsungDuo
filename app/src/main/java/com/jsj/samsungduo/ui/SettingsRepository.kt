@@ -69,6 +69,12 @@ class SettingsRepository(context: Context) {
     fun setForce5GA(value: Boolean) = writeBoolean(Prefs.KEY_FORCE_5GA, value)
     fun setShadeStyleSplit(value: Boolean) = writeBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, value)
     fun setShadeStyle(value: Int) = writeInt(Prefs.KEY_SHADE_STYLE, value)
+    // ★ v113：左侧读数（时间 + 网速）
+    fun setClockLeft(value: Boolean) = writeBoolean(Prefs.KEY_CLOCK_LEFT, value)
+    fun setLeftSpeedPos(value: Int) = writeInt(Prefs.KEY_LEFT_SPEED_POS, value)
+    fun setLeftSpeedStyle(value: Int) = writeInt(Prefs.KEY_LEFT_SPEED_STYLE, value)
+    fun setLeftReadoutScale(value: Int) = writeInt(Prefs.KEY_LEFT_READOUT_SCALE, value)
+    fun setLeftSpeedInterval(value: Int) = writeInt(Prefs.KEY_LEFT_SPEED_INTERVAL, value)
     fun setValueCentred(value: Boolean) = writeBoolean(key(Prefs.KEY_VALUE_CENTRED), value)
     /** 0 = hidden, 1 = inside the ring, 2 = outside it. */
     fun setMobileTypeMode(value: Int) = writeInt(key(Prefs.KEY_MOBILE_TYPE_MODE), value)

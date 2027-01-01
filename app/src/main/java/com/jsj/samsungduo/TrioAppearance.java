@@ -100,6 +100,16 @@ public final class TrioAppearance {
     public final boolean typeInRing;
     /** The network type is drawn as a status-bar view outside the glyph. */
     public final boolean typeOutOfRing;
+    /** ★ v113：时间移至图标左侧（仅圆环/矩形/三层环；胶囊内部已有时间）。 */
+    public final boolean clockLeft;
+    /** ★ v113：左侧网速位置（{@link Prefs#SPEED_POS_TOP}/{@link Prefs#SPEED_POS_BOTTOM}/{@link Prefs#SPEED_POS_OFF}）。 */
+    public final int leftSpeedPos;
+    /** ★ v113：左侧网速样式（{@link Prefs#SPEED_STYLE_CUSTOM}/{@link Prefs#SPEED_STYLE_NATIVE}）。 */
+    public final int leftSpeedStyle;
+    /** ★ v113：左侧读数大小百分比（60–140）。 */
+    public final int leftReadoutScale;
+    /** ★ v114：自定义网速刷新间隔（秒，1–10，默认 3）。 */
+    public final int leftSpeedInterval;
 
     public final boolean roleColors;
     public final int criticalOnDark;
@@ -207,6 +217,11 @@ public final class TrioAppearance {
         typeMode = c.mobileTypeMode;
         typeInRing = c.mobileTypeMode == Prefs.MOBILE_TYPE_IN_RING;
         typeOutOfRing = c.mobileTypeMode == Prefs.MOBILE_TYPE_OUT_RING;
+        clockLeft = c.clockLeft && !capsule;
+        leftSpeedPos = c.leftSpeedPos;
+        leftSpeedStyle = c.leftSpeedStyle;
+        leftReadoutScale = c.leftReadoutScale;
+        leftSpeedInterval = c.leftSpeedInterval;
 
         roleColors = c.roleColors;
         criticalOnDark = c.criticalOnDark;

@@ -2678,4 +2678,143 @@ final class TrioRenderer {
                 Integer.valueOf(minute));
     }
 
+    // ------------------------------------------------------------------
+    // ★ v113：左侧读数（时间 + 网速）—— 移植 FucSuperX SbReadouts
+    //   时间靠右，网速（上下行合计）在时间上方或下方，整体垂直居中于行高。
+    // ------------------------------------------------------------------
+
+    private static final Paint READOUT_CLOCK = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint READOUT_SMALL = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Rect READOUT_RECT = new android.graphics.Rect();
+    private static boolean sReadoutPaints;
+
+    private static void ensureReadoutPaints() {
+        if (sReadoutPaints) {
+            return;
+        }
+        final Typeface sans = Typeface.create("sans-serif", Typeface.NORMAL);
+        READOUT_CLOCK.setTypeface(Typeface.create(sans, 500, false));
+        READOUT_SMALL.setTypeface(Typeface.create(sans, 600, false));
+        READOUT_CLOCK.setFontFeatureSettings("tnum");
+        READOUT_SMALL.setFontFeatureSettings("tnum");
+        READOUT_CLOCK.setTextAlign(Paint.Align.RIGHT);
+        READOUT_SMALL.setTextAlign(Paint.Align.RIGHT);
+        sReadoutPaints = true;
+    }
+
+    /** 左侧读数（时间 + 网速）在不换行不挪位前提下的列宽。 */
+    static float leftReadoutWidth(float heightPx, boolean hasSpeed) {
+        ensureReadoutPaints();
+        if (heightPx <= 0f) {
+            return 0f;
+        }
+        final float[] sizes = fitReadoutSizes(heightPx, hasSpeed);
+        READOUT_CLOCK.setTextSize(sizes[0]);
+        READOUT_SMALL.setTextSize(sizes[1]);
+        final float cw = READOUT_CLOCK.measureText("88:88");
+        final float sw = hasSpeed ? READOUT_SMALL.measureText("888 KB/s") : 0f;
+        return Math.max(cw, sw);
+    }
+
+    /** 返回 [clockSize, smallSize]；两行墨迹超过上限时等比收缩（同 FucSuperX）。 */
+    private static float[] fitReadoutSizes(float heightPx, boolean hasSpeed) {
+        final float clockK = hasSpeed ? 0.50f : 0.60f;
+        float clockSize = heightPx * clockK;
+        float smallSize = heightPx * 0.23f;
+        READOUT_CLOCK.setTextSize(clockSize);
+        READOUT_SMALL.setTextSize(smallSize);
+        final float clockCap = readoutCap(READOUT_CLOCK);
+        final float smallCap = readoutCap(READOUT_SMALL);
+        final float gap = heightPx * 0.10f;
+        final float stack = clockCap + (hasSpeed ? smallCap + gap : 0f);
+        final float maxStack = heightPx * (hasSpeed ? 0.74f : 0.62f);
+        if (stack > maxStack && stack > 0f) {
+            final float f = maxStack / stack;
+            clockSize *= f;
+            smallSize *= f;
+        }
+        return new float[]{clockSize, smallSize};
+    }
+
+    private static float readoutCap(Paint p) {
+        p.getTextBounds("8", 0, 1, READOUT_RECT);
+        return READOUT_RECT.height();
+    }
+
+    /**
+     * 画左侧读数列：右对齐到 {@code width}，垂直居中于 {@code rowH}。
+     * {@code heightPx} = 图标高 × 读数大小百分比；{@code speedOnTop} 仅在
+     * {@code hasSpeed} 为真时生效。
+     */
+    static void drawLeftReadout(Canvas c, float width, float rowH, float heightPx,
+                                String clock, String speed, int color,
+                                boolean hasSpeed, boolean speedOnTop) {
+        ensureReadoutPaints();
+        if (width <= 0f || rowH <= 0f || heightPx <= 0f) {
+            return;
+        }
+        if (clock == null) {
+            clock = "";
+        }
+        if (speed == null) {
+            speed = "";
+        }
+        final float[] sizes = fitReadoutSizes(heightPx, hasSpeed);
+        READOUT_CLOCK.setTextSize(sizes[0]);
+        READOUT_SMALL.setTextSize(sizes[1]);
+        final boolean withSpeed = hasSpeed && speed != null && !speed.isEmpty();
+        final float gap = heightPx * 0.10f;
+
+        final int cTop = readoutTop(READOUT_CLOCK, clock);
+        final int cBot = readoutBottom(READOUT_CLOCK, clock);
+        final float cInk = cBot - cTop;
+        int sTop = 0;
+        float sInk = 0f;
+        if (withSpeed) {
+            sTop = readoutTop(READOUT_SMALL, speed);
+            sInk = readoutBottom(READOUT_SMALL, speed) - sTop;
+        }
+        final float stack = cInk + (withSpeed ? sInk + gap : 0f);
+        float top = (rowH - stack) / 2f;
+
+        READOUT_CLOCK.setColor(color);
+        READOUT_SMALL.setColor(color);
+        if (withSpeed && speedOnTop) {
+            drawReadoutText(c, speed, READOUT_SMALL, width, top - sTop, width);
+            top += sInk + gap;
+            drawReadoutText(c, clock, READOUT_CLOCK, width, top - cTop, width);
+        } else if (withSpeed) {
+            drawReadoutText(c, clock, READOUT_CLOCK, width, top - cTop, width);
+            top += cInk + gap;
+            drawReadoutText(c, speed, READOUT_SMALL, width, top - sTop, width);
+        } else {
+            drawReadoutText(c, clock, READOUT_CLOCK, width, top - cTop, width);
+        }
+    }
+
+    /** 超列宽时自动缩字画下（drawFitted 同款），画完还原字号。 */
+    private static void drawReadoutText(Canvas c, String text, Paint p,
+                                        float right, float baseline, float room) {
+        if (text == null || text.isEmpty() || room <= 0f) {
+            return;
+        }
+        final float original = p.getTextSize();
+        final float measured = p.measureText(text);
+        if (measured > room) {
+            p.setTextSize(original * room / measured);
+        }
+        c.drawText(text, right, baseline, p);
+        p.setTextSize(original);
+    }
+
+    private static int readoutTop(Paint p, String s) {
+        p.getTextBounds(s, 0, s.length(), READOUT_RECT);
+        return READOUT_RECT.top;
+    }
+
+    private static int readoutBottom(Paint p, String s) {
+        p.getTextBounds(s, 0, s.length(), READOUT_RECT);
+        return READOUT_RECT.bottom;
+    }
+
 }

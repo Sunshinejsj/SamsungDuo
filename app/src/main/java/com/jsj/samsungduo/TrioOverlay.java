@@ -309,6 +309,9 @@ public final class TrioOverlay {
                         if (inst.sidePerf != null) {
                             inst.sidePerf.invalidate();
                         }
+                        if (inst.sideReadout != null) {
+                            inst.sideReadout.invalidate();
+                        }
                     }
                 }
             });
@@ -347,6 +350,9 @@ public final class TrioOverlay {
                         if (inst.sidePerf != null) {
                             inst.sidePerf.invalidate();
                         }
+                        if (inst.sideReadout != null) {
+                            inst.sideReadout.invalidate();
+                        }
                     }
                 } catch (Throwable ignored) {
                     // 刷新失败绝不能影响系统
@@ -361,6 +367,10 @@ public final class TrioOverlay {
     private static final int SIDE_TYPE = 1;
     /** ★ v73：充电功率 / 电池温度读数（两块内容共用一块 View，各占一行）。 */
     private static final int SIDE_PERF = 2;
+    /** ★ v113：左侧读数（时间 + 网速，右对齐贴在图标左侧）。 */
+    private static final int SIDE_READOUT = 3;
+    /** ★ v113：左侧读数与三合一图标之间的空隙（dp）。 */
+    private static final float LEFT_READOUT_GAP_DP = 3f;
 
     static {
         // ★ v59：设置一变就重新核对"陪衬是否该存在"。
@@ -413,6 +423,20 @@ public final class TrioOverlay {
                     if (inst.glyph != null) {
                         inst.glyph.invalidate();
                     }
+                    // ★ v113：陪衬（含左侧读数）也立刻重绘，字号/位置/颜色变化不等下一帧。
+                    if (inst.sideSignal != null) {
+                        inst.sideSignal.invalidate();
+                    }
+                    if (inst.sideType != null) {
+                        inst.sideType.invalidate();
+                    }
+                    if (inst.sidePerf != null) {
+                        inst.sidePerf.invalidate();
+                    }
+                    if (inst.sideReadout != null) {
+                        inst.sideReadout.invalidate();
+                        inst.sideReadout.rescheduleReadout();
+                    }
                 } catch (Throwable ignored) {
                     // 重挂失败绝不能影响系统
                 }
@@ -437,6 +461,8 @@ public final class TrioOverlay {
     private SideView sideType;
     /** ★ v73：充电功率 / 电池温度读数，紧贴三合一左侧（外侧由最左块规则承担）。 */
     private SideView sidePerf;
+    /** ★ v113：左侧读数（时间 + 网速），整组最左（在最左块规则里承担外侧间距）。 */
+    private SideView sideReadout;
     /**
      * ★ v76：挂载时实际用的「整体尺寸」与所在行高 —— 提前返回的判定要用。
      *
@@ -801,6 +827,7 @@ public final class TrioOverlay {
             final boolean haveSignal = sideSignal != null && sideSignal.getParent() == parent;
             final boolean haveType = sideType != null && sideType.getParent() == parent;
             final boolean havePerf = sidePerf != null && sidePerf.getParent() == parent;
+            final boolean haveReadout = sideReadout != null && sideReadout.getParent() == parent;
             // ★ v76 修正：「整体尺寸」(glyphScale) 之前**不在**这个提前返回的判定
             //   里，而视图边长只在挂载时算一次 → 用户拖「整体尺寸」滑块时，这里
             //   直接 return true，尺寸永远停在旧值（实测 100–120% 完全没效果）。
@@ -829,6 +856,9 @@ public final class TrioOverlay {
             // ★ v109：三个 root 里只有下拉面板不是两套状态栏，据此分档
             //（状态栏/锁屏同档用主尺寸，下拉在开关开启时用独立尺寸）。
             this.shadeRow = !keyguardRow && !"PhoneStatusBarView".equals(rootName);
+            // ★ v113：左侧读数（时间 + 网速）仅普通状态栏显示，且胶囊样式除外。
+            final boolean wantReadout = app.glyph && app.clockLeft
+                    && !this.keyguardRow && !this.shadeRow;
             // ★ v29 起统一为【正方形 + 目标 dp】：正方形保证 inkScale 只由边长决定、形状不变形。
             // ★ v50：宽度只作为"容器太窄时的兜底"（SIZE_RATIO 已放到 1.20，见其注释），
             //   真正的硬约束是下面的【容器高度上限】。三步走：
@@ -966,7 +996,7 @@ public final class TrioOverlay {
             // ★ v59：三合一左边只要站了陪衬（环外读数/类型标签/功率温度读数），
             //   边距就交给陪衬自己带，三合一不再另加这份边距 ——
             //   否则两段边距叠加，设置里承诺的"读数与电池之间的空隙"就不准了。
-            final boolean hasSide = wantSignal || wantType || wantPerf;
+            final boolean hasSide = wantSignal || wantType || wantPerf || wantReadout;
             LayoutParams lp = cloneExistingLayoutParams(parent);
             if (lp == null) {
                 lp = createLayoutParamsFor(parent);
@@ -1019,7 +1049,8 @@ public final class TrioOverlay {
             //   原地改 LayoutParams 不触发任何显隐回调，也没有重排风暴。
             final boolean sameParent = glyph.getParent() == parent;
             final boolean sameSides = haveSignal == wantSignal
-                    && haveType == wantType && havePerf == wantPerf;
+                    && haveType == wantType && havePerf == wantPerf
+                    && haveReadout == wantReadout;
             if (sameParent && sameSides) {
                 final int rowHNow = heightBase > 0 ? heightBase : 0;
                 boolean changed = applyGlyphLp(w, h, hasSide ? 0 : gap);
@@ -1044,6 +1075,12 @@ public final class TrioOverlay {
                             TrioRenderer.perfWidth("99\u00B0C", perfBase, app),
                             TrioRenderer.perfHeight("99\u00B0C", perfBase, app), 0, 0);
                 }
+                if (wantReadout && sideReadout != null) {
+                    changed |= applySideLp(sideReadout,
+                            Math.round(TrioRenderer.leftReadoutWidth(
+                                    readoutHeightPx(app), leftReadoutHasSpeed(app))),
+                            Math.max(rowHNow, 1), 0, 0);
+                }
                 attachedGlyphScale = instanceGlyphScale();
                 attachedEffScale = attachedGlyphScale;
                 attachedRowH = statusBarRoot.getHeight();
@@ -1066,6 +1103,9 @@ public final class TrioOverlay {
                     if (sidePerf != null) {
                         sidePerf.invalidate();
                     }
+                    if (sideReadout != null) {
+                        sideReadout.invalidate();
+                    }
                 }
                 return true;
             }
@@ -1086,6 +1126,15 @@ public final class TrioOverlay {
             // ★ v106：陪衬也用同一个基准（旋转当时 = 缓存行高），免得那一帧三合一
             //   已是新尺寸、陪衬还按旧行高钳着。
             final int rowH = heightBase > 0 ? heightBase : 0;
+            // ★ v113：左侧读数（时间+网速）先挂 → 落在整组最左（原生图标与其它陪衬左侧）。
+            if (wantReadout) {
+                final float readoutH = readoutHeightPx(app);
+                sideReadout = new SideView(statusBarRoot.getContext(), SIDE_READOUT);
+                addSideView(parent, sideReadout,
+                        Math.round(TrioRenderer.leftReadoutWidth(
+                                readoutH, leftReadoutHasSpeed(app))),
+                        Math.max(rowH, 1), 0, 0);
+            }
             if (wantSignal) {
                 final int sigH = clampToRow(
                         TrioRenderer.outSignalHeight(cfg.outSignalSize, density), rowH);
@@ -1195,12 +1244,15 @@ public final class TrioOverlay {
         removeFromParent(sideSignal);
         removeFromParent(sideType);
         removeFromParent(sidePerf);
+        removeFromParent(sideReadout);
         sideSignal = null;
         sideType = null;
         // ★ v78：sidePerf 之前漏了置空 —— 关掉温度后重挂时它仍是上一次那个
         //   （已摘除、parent 为 null），而 computeSideBoxH 只看 "!= null"，
         //   于是统一盒高会被一块根本不存在的陪衬顶高 → 5G/温度底边对不齐。
         sidePerf = null;
+        // ★ v113：左侧读数同理，关掉开关后必须置空，免得重挂后仍指向旧 View。
+        sideReadout = null;
     }
 
     /**
@@ -1376,7 +1428,8 @@ public final class TrioOverlay {
                 if (c == null || c.getWidth() <= 0) {
                     continue;               // 宽度 0 = 被隐藏，等于不占位
                 }
-                if (c == glyph || c == sideSignal || c == sideType || c == sidePerf) {
+                if (c == glyph || c == sideSignal || c == sideType || c == sidePerf
+                        || c == sideReadout) {
                     continue;               // 我们自己的三块，跳过（重挂前可能还在树上）
                 }
                 return needsGapBefore(c) ? (int) (2f * density) : 0;
@@ -1630,6 +1683,9 @@ public final class TrioOverlay {
             if (sidePerf != null) {
                 applyShift(sidePerf, sidePerf.burnLast, base);
             }
+            if (sideReadout != null) {
+                applyShift(sideReadout, sideReadout.burnLast, base);
+            }
         } catch (Throwable ignored) {
             // 平移是锦上添花，绝不影响绘制
         }
@@ -1717,6 +1773,23 @@ public final class TrioOverlay {
      * 幂等无状态，三块 onDraw 各调一次得到同一个 max，无跨 View 时序问题。
      * 取 max 而不是某一个，保证谁都不被自己的盒子裁掉。
      */
+    /** ★ v113：左侧读数高度基准 = 图标视图高 × 读数大小百分比。 */
+    private float readoutHeightPx(TrioAppearance app) {
+        final int gh = (glyph == null) ? 0 : glyph.getHeight();
+        int base = gh;
+        if (base <= 0 && statusBarRoot != null) {
+            base = Math.round(GLYPH_WIDTH_TREE_DP
+                    * statusBarRoot.getResources().getDisplayMetrics().density);
+        }
+        return base * (app.leftReadoutScale / 100f);
+    }
+
+    /** ★ v113：自绘网速是否需要（自定义单行且位置非"不显示网速"）。 */
+    private static boolean leftReadoutHasSpeed(TrioAppearance app) {
+        return app.leftSpeedStyle == Prefs.SPEED_STYLE_CUSTOM
+                && app.leftSpeedPos != Prefs.SPEED_POS_OFF;
+    }
+
     private int computeSideBoxH() {
         final TrioSettings cfg = TrioConfig.get();
         final TrioAppearance app = TrioAppearance.of(cfg, instanceGlyphScale(), instanceStyle());
@@ -2669,6 +2742,70 @@ public final class TrioOverlay {
         String perfDiagText;
         /** ★ v72 防烧屏：上一次写进本 View 的微位移（x, y），单位 px。 */
         final float[] burnLast = {0f, 0f};
+        // ---- ★ v113：左侧读数（SIDE_READOUT）的时间 / 网速数据 ----
+        /** 当前网速文本（上下行合计，每秒刷新；初始 0 B/s 同 FucSuperX）。 */
+        private String readoutSpeed = "0 B/s";
+        private long readoutLastBytes = -1L;
+        private long readoutLastAt = 0L;
+        private boolean readoutTicking;
+        private boolean readoutRxRegistered;
+        private android.content.BroadcastReceiver readoutTimeRx;
+        private final Runnable readoutTick = new Runnable() {
+            @Override
+            public void run() {
+                if (!readoutTicking) {
+                    return;
+                }
+                try {
+                    sampleReadoutSpeed();
+                } catch (Throwable ignored) {
+                    // 采样失败绝不能影响系统
+                }
+                postDelayed(this, readoutIntervalMs());
+            }
+        };
+
+        /** ★ v114：网速刷新间隔（秒→毫秒），跟着设置实时读，改完下一拍生效。 */
+        private long readoutIntervalMs() {
+            try {
+                final TrioSettings c = TrioConfig.get();
+                final int sec = (c == null) ? Prefs.DEF_LEFT_SPEED_INTERVAL : c.leftSpeedInterval;
+                final int clamped = Math.max(Prefs.MIN_LEFT_SPEED_INTERVAL,
+                        Math.min(Prefs.MAX_LEFT_SPEED_INTERVAL, sec));
+                return 1000L * clamped;
+            } catch (Throwable t) {
+                return 1000L * Prefs.DEF_LEFT_SPEED_INTERVAL;
+            }
+        }
+
+        /** ★ v114：配置里改了间隔——把已排队的那一拍按新间隔重排。 */
+        void rescheduleReadout() {
+            if (kind != SIDE_READOUT || !readoutTicking) {
+                return;
+            }
+            try {
+                removeCallbacks(readoutTick);
+                postDelayed(readoutTick, readoutIntervalMs());
+            } catch (Throwable ignored) {
+            }
+        }
+
+        /** ★ v114：启动时先记一次基线，这样第一拍（1 个间隔后）就能出真实网速。 */
+        private void primeReadoutBaseline() {
+            try {
+                final long rx = android.net.TrafficStats.getTotalRxBytes();
+                final long tx = android.net.TrafficStats.getTotalTxBytes();
+                if (rx == android.net.TrafficStats.UNSUPPORTED
+                        || tx == android.net.TrafficStats.UNSUPPORTED) {
+                    readoutLastBytes = -1L;
+                    return;
+                }
+                readoutLastBytes = rx + tx;
+                readoutLastAt = android.os.SystemClock.elapsedRealtime();
+            } catch (Throwable t) {
+                readoutLastBytes = -1L;
+            }
+        }
 
         SideView(Context context, int kind) {
             super(context);
@@ -2677,6 +2814,151 @@ public final class TrioOverlay {
             // 与三合一同样：不要背景层（切换时不会泛出色块），也不进硬件层缓存。
             setBackground(null);
             setLayerType(LAYER_TYPE_SOFTWARE, null);
+        }
+
+        // ---- ★ v113：左侧读数（时间 + 网速）数据 ----
+
+        /** 当前时间文本：24 小时制 HH:mm / 12 小时制 h:mm（同 FucSuperX）。 */
+        private String clockLeftText() {
+            try {
+                final boolean h24 = android.text.format.DateFormat.is24HourFormat(getContext());
+                return android.text.format.DateFormat.format(
+                        h24 ? "HH:mm" : "h:mm", System.currentTimeMillis()).toString();
+            } catch (Throwable t) {
+                return "";
+            }
+        }
+
+        /** 每秒采样：TrafficStats 上下行合计，亮屏可见时才采样；息屏保持上次值。 */
+        private void sampleReadoutSpeed() {
+            final TrioSettings cfg0 = TrioConfig.get();
+            final TrioAppearance app0 = TrioAppearance.of(cfg0, instanceGlyphScale(), instanceStyle());
+            if (!leftReadoutHasSpeed(app0)) {
+                readoutLastBytes = -1L;
+                return;
+            }
+            if (getVisibility() != VISIBLE || !isShown()) {
+                readoutLastBytes = -1L;
+                return;
+            }
+            final long rx = android.net.TrafficStats.getTotalRxBytes();
+            final long tx = android.net.TrafficStats.getTotalTxBytes();
+            if (rx == android.net.TrafficStats.UNSUPPORTED
+                    || tx == android.net.TrafficStats.UNSUPPORTED) {
+                readoutLastBytes = -1L;
+                return;
+            }
+            final long b = rx + tx;
+            final long t = android.os.SystemClock.elapsedRealtime();
+            if (readoutLastBytes >= 0 && b >= readoutLastBytes && t > readoutLastAt) {
+                final String s = fmtReadoutSpeed((b - readoutLastBytes) * 1000.0 / (t - readoutLastAt));
+                if (!s.equals(readoutSpeed)) {
+                    readoutSpeed = s;
+                    invalidate();
+                }
+            }
+            readoutLastBytes = b;
+            readoutLastAt = t;
+        }
+
+        /** FucSuperX fmtSpeed 同款：B/s / KB/s / MB/s / GB/s，按量级给小数位。 */
+        private String fmtReadoutSpeed(double bps) {
+            if (bps < 1000) {
+                return Math.round(bps) + " B/s";
+            }
+            double v = bps / 1024;
+            String unit = "KB/s";
+            if (v >= 1000) {
+                v /= 1024;
+                unit = "MB/s";
+            }
+            if (v >= 1000) {
+                v /= 1024;
+                unit = "GB/s";
+            }
+            final String f = v < 10 ? "%.2f" : (v < 100 ? "%.1f" : "%.0f");
+            return String.format(java.util.Locale.US, f, Double.valueOf(v)) + " " + unit;
+        }
+
+        private void startReadoutTick() {
+            if (readoutTicking) {
+                return;
+            }
+            readoutTicking = true;
+            readoutLastBytes = -1L;
+            primeReadoutBaseline();
+            removeCallbacks(readoutTick);
+            postDelayed(readoutTick, readoutIntervalMs());
+        }
+
+        private void stopReadoutTick() {
+            readoutTicking = false;
+            try {
+                removeCallbacks(readoutTick);
+            } catch (Throwable ignored) {
+            }
+            readoutLastBytes = -1L;
+        }
+
+        private void registerReadoutTime() {
+            if (readoutTimeRx == null) {
+                readoutTimeRx = new android.content.BroadcastReceiver() {
+                    @Override
+                    public void onReceive(android.content.Context context, android.content.Intent intent) {
+                        try {
+                            invalidate();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                };
+            }
+            if (readoutRxRegistered) {
+                return;
+            }
+            try {
+                final android.content.IntentFilter f = new android.content.IntentFilter();
+                f.addAction(android.content.Intent.ACTION_TIME_TICK);
+                f.addAction(android.content.Intent.ACTION_TIME_CHANGED);
+                f.addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED);
+                getContext().registerReceiver(readoutTimeRx, f);
+                readoutRxRegistered = true;
+            } catch (Throwable ignored) {
+            }
+        }
+
+        private void unregisterReadoutTime() {
+            if (!readoutRxRegistered) {
+                return;
+            }
+            try {
+                getContext().unregisterReceiver(readoutTimeRx);
+            } catch (Throwable ignored) {
+            }
+            readoutRxRegistered = false;
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (kind == SIDE_READOUT) {
+                try {
+                    registerReadoutTime();
+                    startReadoutTick();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (kind == SIDE_READOUT) {
+                try {
+                    stopReadoutTick();
+                    unregisterReadoutTime();
+                } catch (Throwable ignored) {
+                }
+            }
+            super.onDetachedFromWindow();
         }
 
         @Override
@@ -2775,6 +3057,19 @@ public final class TrioOverlay {
                                 text, size, state.foreground(), app,
                                 computeSideBaseline(boxH));
                     }
+                } else if (kind == SIDE_READOUT) {
+                    // ★ v113：左侧读数（时间 + 网速）——右对齐、垂直居中，列宽固定
+                    //   按「88:88 / 888 KB/s」预留，网速变宽不推挤整条状态栏。
+                    final boolean hasSpeed = leftReadoutHasSpeed(app);
+                    final float heightPx = readoutHeightPx(app);
+                    final int rowH = (getHeight() > 0) ? getHeight()
+                            : (lastHeightBase > 0 ? lastHeightBase : 1);
+                    ensureBox(Math.round(TrioRenderer.leftReadoutWidth(heightPx, hasSpeed)), rowH);
+                    if (getWidth() > 0 && getHeight() > 0) {
+                        TrioRenderer.drawLeftReadout(canvas, getWidth(), getHeight(), heightPx,
+                                clockLeftText(), readoutSpeed, state.foreground(), hasSpeed,
+                                app.leftSpeedPos == Prefs.SPEED_POS_TOP);
+                    }
                 } else {
                     // ★ v76：盒高统一；文字底边对齐信号条底边（信号条不动）。
                     final int h = computeSideBoxH();
@@ -2798,6 +3093,14 @@ public final class TrioOverlay {
                 final int want = (visibility == VISIBLE) ? VISIBLE : GONE;
                 if (getVisibility() != want) {
                     setVisibility(want);
+                }
+                // ★ v113：窗口不可见（息屏/锁屏）时停掉读数的 1Hz 轮询，回来再续。
+                if (kind == SIDE_READOUT) {
+                    if (visibility == VISIBLE) {
+                        startReadoutTick();
+                    } else {
+                        stopReadoutTick();
+                    }
                 }
             } catch (Throwable ignored) {
                 // 绝不能因显隐处理抛异常
@@ -2961,6 +3264,9 @@ public final class TrioOverlay {
                     if (sidePerf != null) {
                         applyBurnIn(sidePerf, burnTmp, sidePerf.burnLast);
                     }
+                    if (sideReadout != null) {
+                        applyBurnIn(sideReadout, burnTmp, sideReadout.burnLast);
+                    }
                     mLooping = false;
                     return;
                 }
@@ -2986,6 +3292,9 @@ public final class TrioOverlay {
                     if (sidePerf != null) {
                         applyBurnIn(sidePerf, burnTmp, sidePerf.burnLast);
                     }
+                    if (sideReadout != null) {
+                        applyBurnIn(sideReadout, burnTmp, sideReadout.burnLast);
+                    }
                     invalidate();
                     if (sideSignal != null) {
                         sideSignal.invalidate();
@@ -2995,6 +3304,9 @@ public final class TrioOverlay {
                     }
                     if (sidePerf != null) {
                         sidePerf.invalidate();
+                    }
+                    if (sideReadout != null) {
+                        sideReadout.invalidate();
                     }
                 } catch (Throwable ignored) {
                     // 重绘循环绝不能抛异常
@@ -3056,7 +3368,7 @@ public final class TrioOverlay {
             if (minIdx < 0) {
                 return;                   // 三合一自己都不在树上，无从谈起
             }
-            for (SideView s : new SideView[]{sideSignal, sideType, sidePerf}) {
+            for (SideView s : new SideView[]{sideSignal, sideType, sidePerf, sideReadout}) {
                 if (s == null || s.getParent() != p) {
                     continue;
                 }
@@ -3118,6 +3430,16 @@ public final class TrioOverlay {
                 //   与"块间空隙由右侧块的 left 承担"规则不冲突、不双重计算。
                 writeSideMargins(sidePerf, l,
                         (int) (cfg.perfOuterMarginRight * density), force);
+            }
+            // ★ v113：左侧读数（整组最左）——左侧吃整组 offset；右侧仅当右边紧邻
+            //   三合一（无其它陪衬）时留 3dp 空隙，有陪衬时由下一块自己的左边距承担。
+            if (sideReadout != null && sideReadout.getParent() == p) {
+                final boolean anySideRight = (sideSignal != null && sideSignal.getParent() == p)
+                        || (sideType != null && sideType.getParent() == p)
+                        || (sidePerf != null && sidePerf.getParent() == p);
+                final int l = (sideReadout == leftmost) ? offset : 0;
+                final int r = anySideRight ? 0 : (int) (LEFT_READOUT_GAP_DP * density);
+                writeSideMargins(sideReadout, l, r, force);
             }
         }
 

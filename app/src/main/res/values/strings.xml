@@ -29,6 +29,25 @@
     <string name="trio_style_triple">三层环</string>
     <string name="triple_single_sim_dual_title">单卡显示双排信号</string>
     <string name="triple_single_sim_dual_summary">仅三层环生效：只有一张卡时也画两圈信号弧，内圈复制该卡信号格数。</string>
+    <!-- ★ v113：左侧读数（时间 + 网速） -->
+    <string name="clock_left_title">时间移至图标左侧</string>
+    <string name="clock_left_summary">在三合一图标左侧靠右显示时间；仅圆环 / 矩形 / 三层环生效（胶囊除外）。原生时钟与原生网速请自行隐藏，本模块不改动系统状态栏。</string>
+    <string name="left_speed_pos_title">网速位置</string>
+    <string name="left_speed_pos_summary">自定义网速为上下行合计，每秒刷新；只显示时间选「不显示网速」。</string>
+    <string name="left_speed_pos_top">网速在上（时间在下）</string>
+    <string name="left_speed_pos_bottom">网速在下（时间在上）</string>
+    <string name="left_speed_pos_off">不显示网速（仅时间）</string>
+    <string name="left_speed_style_title">网速样式</string>
+    <string name="left_speed_style_summary">自定义单行可与时间上下合并；系统原生交给系统网速显示，不与时间合并。</string>
+    <string name="left_speed_style_custom">自定义单行</string>
+    <string name="left_speed_interval_title">网速刷新间隔</string>
+    <string name="left_speed_interval_summary">自定义网速每隔几秒刷新一次；默认 3 秒，与三星原生网速一致。</string>
+    <string name="left_speed_interval_1s">1 秒</string>
+    <string name="left_speed_interval_2s">2 秒</string>
+    <string name="left_speed_interval_3s">3 秒</string>
+    <string name="left_speed_style_native">系统原生</string>
+    <string name="left_readout_scale_title">左侧读数大小</string>
+    <string name="left_readout_scale_summary">时间与网速的整体大小，相对图标高度缩放。</string>
 
 
 
