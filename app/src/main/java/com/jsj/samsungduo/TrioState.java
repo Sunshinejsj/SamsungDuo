@@ -937,7 +937,7 @@ final class TrioState {
         mobileLevel = sMobileLevel;
         wifiPresent = sWifiPresent;
         islandHideBattery = sIslandHideBattery;
-        mobileType = sMobileType;
+        mobileType = displayMobileType(sMobileType);
 
         final int[] slots = sSlotLevels;
         slotLevels = new int[] { slots[0], slots[1] };
@@ -1779,6 +1779,15 @@ final class TrioState {
         }
     }
 
+
+    /**
+     * ★ v112：测试开关「始终显示 5GA」——只把真实判据给出的 "5G" 显示成 "5GA"。
+     * 在状态读取处统一改写，四种样式、环内/环外、充电组合与预览用的都是同一份
+     * {@code mobileType}，无需各自加分支；关掉后完全恢复真实网络判据。
+     */
+    static String displayMobileType(String raw) {
+        return (TrioConfig.get().force5GA && "5G".equals(raw)) ? "5GA" : raw;
+    }
 
     /** 把数据卡的网络类型映射成状态栏标签："5G"/"4G"/"H+"/"3G"/"E"/"2G"，未知为空。 */
     private static String networkTypeLabel(TelephonyManager tel, int subId) {

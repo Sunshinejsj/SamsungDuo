@@ -789,6 +789,7 @@ private fun LazyListScope.generalTab(
                 stringResource(R.string.trio_style_ring),
                 stringResource(R.string.trio_style_rect),
                 stringResource(R.string.trio_style_capsule),
+                stringResource(R.string.trio_style_triple),
             )
             OverlayDropdownPreference(
                 items = styles,
@@ -799,6 +800,43 @@ private fun LazyListScope.generalTab(
                 enabled = a.glyph,
                 onSelectedIndexChange = { index -> update { repo -> repo.setTrioStyle(index) } },
             )
+            // ★ v112：下拉面板样式单独选择——状态栏/锁屏继续用主样式，下拉用独立样式。
+            SwitchPreference(
+                checked = settings.shadeStyleSplit,
+                onCheckedChange = { value -> update { it.setShadeStyleSplit(value) } },
+                title = stringResource(R.string.shade_style_split_title),
+                summary = stringResource(R.string.shade_style_split_summary),
+                enabled = a.glyph,
+                insideMargin = SettingsItemMargin,
+            )
+            if (settings.shadeStyleSplit) {
+                val shadeStyles = listOf(
+                    stringResource(R.string.trio_style_ring),
+                    stringResource(R.string.trio_style_rect),
+                    stringResource(R.string.trio_style_capsule),
+                    stringResource(R.string.trio_style_triple),
+                )
+                OverlayDropdownPreference(
+                    items = shadeStyles,
+                    selectedIndex = settings.shadeStyle.coerceIn(0, shadeStyles.lastIndex),
+                    title = stringResource(R.string.shade_style_title),
+                    summary = stringResource(R.string.shade_style_summary),
+                    insideMargin = SettingsItemMargin,
+                    enabled = a.glyph,
+                    onSelectedIndexChange = { index -> update { it.setShadeStyle(index) } },
+                )
+            }
+            // ★ v112：三层环专属——单卡时也画双排信号（内圈复制该卡）。
+            if (a.triple) {
+                SwitchPreference(
+                    checked = settings.tripleSingleSimDual,
+                    onCheckedChange = { value -> update { it.setTripleSingleSimDual(value) } },
+                    title = stringResource(R.string.triple_single_sim_dual_title),
+                    summary = stringResource(R.string.triple_single_sim_dual_summary),
+                    insideMargin = SettingsItemMargin,
+                    enabled = a.glyph && a.mobile,
+                )
+            }
             // ★ 胶囊三按钮显式控制（2026-10-21 用户拍板）。仅胶囊样式出现；
             //   圆环/矩形继续用「颜色」页的充电同显三选项，互不干扰。
             //   按钮1（右列，恒显）：电量 / 信号。
@@ -1154,6 +1192,29 @@ private fun LazyListScope.geometryTab(
                 enabled = a.glyph,
                 onValueChange = { v -> update { it.setGlyphScale(v) } },
             )
+            // ★ v109：下拉面板尺寸单独调整——打开后状态栏/锁屏仍用上面的
+            //   「三合一图标尺寸」，下拉面板用下面的独立滑条；关闭时三处共用主尺寸。
+            SwitchPreference(
+                checked = settings.glyphScaleShadeSplit,
+                onCheckedChange = { value -> update { it.setGlyphScaleShadeSplit(value) } },
+                title = stringResource(R.string.glyph_scale_shade_split_title),
+                summary = stringResource(R.string.glyph_scale_shade_split_summary),
+                enabled = a.glyph,
+                insideMargin = SettingsItemMargin,
+            )
+            if (settings.glyphScaleShadeSplit) {
+                IntSlider(
+                    value = settings.glyphScaleShade.coerceIn(
+                        Prefs.MIN_GLYPH_SCALE, glyphScaleCap),
+                    min = Prefs.MIN_GLYPH_SCALE,
+                    max = glyphScaleCap,
+                    title = stringResource(R.string.glyph_scale_shade_title),
+                    summary = stringResource(R.string.glyph_scale_shade_summary),
+                    valueTextSuffix = "%",
+                    enabled = a.glyph,
+                    onValueChange = { v -> update { it.setGlyphScaleShade(v) } },
+                )
+            }
             // ★ v105（2026-10-23 用户要求）：胶囊长度从「常规」页移到「尺寸」页本卡，
             //   与整体尺寸同组。胶囊专属（仅胶囊样式出现）：只加长两端圆角之间的
             //   直线段，胶囊随之变宽，圆角与高度不变。负值缩短。
@@ -1244,6 +1305,23 @@ private fun LazyListScope.geometryTab(
                 enabled = a.glyph,
                 onValueChange = { v -> update { it.setArcStroke(v) } },
             )
+            // ★ v112：Wi-Fi 弧组独立大小，四种样式通用；100% 为原尺寸。
+            val wifiGate = gateHint(
+                a.glyph to R.string.master_title,
+                a.wifi to R.string.show_wifi_title,
+            )
+            TooltipBox(text = wifiGate.orEmpty(), enabled = wifiGate != null) {
+                IntSlider(
+                    value = settings.wifiScale.coerceIn(Prefs.MIN_WIFI_SCALE, Prefs.MAX_WIFI_SCALE),
+                    min = Prefs.MIN_WIFI_SCALE,
+                    max = Prefs.MAX_WIFI_SCALE,
+                    title = stringResource(R.string.wifi_scale_title),
+                    summary = stringResource(R.string.wifi_scale_summary),
+                    valueTextSuffix = "%",
+                    enabled = a.glyph && a.wifi,
+                    onValueChange = { v -> update { it.setWifiScale(v) } },
+                )
+            }
         }
     }
     item { SectionTitle(stringResource(R.string.group_text)) }
@@ -1342,6 +1420,22 @@ private fun LazyListScope.geometryTab(
                     summary = stringResource(R.string.type_suffix_scale_summary),
                     enabled = a.glyph && a.typeAnywhere(),
                     onValueChange = { v -> update { it.setTypeSuffixScale(v) } },
+                )
+            }
+            // ★ v112：测试开关——普通 5G 也按 5GA 显示，方便实机调 5GA 标签大小。
+            val force5GaHint = gateHint(
+                a.glyph to R.string.master_title,
+                a.mobile to R.string.show_mobile_title,
+                a.typeAnywhere() to R.string.show_mobile_type_title,
+            )
+            TooltipBox(text = force5GaHint.orEmpty(), enabled = force5GaHint != null) {
+                SwitchPreference(
+                    checked = settings.force5GA,
+                    onCheckedChange = { value -> update { it.setForce5GA(value) } },
+                    title = stringResource(R.string.force_5ga_title),
+                    summary = stringResource(R.string.force_5ga_summary),
+                    insideMargin = SettingsItemMargin,
+                    enabled = a.glyph && a.mobile && a.typeAnywhere(),
                 )
             }
             // The label's two margins. Same gate as its size: they only mean

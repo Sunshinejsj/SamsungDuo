@@ -64,6 +64,11 @@ class SettingsRepository(context: Context) {
     fun setShowValue(value: Boolean) = writeBoolean(Prefs.KEY_SHOW_VALUE, value)
     fun setShowBolt(value: Boolean) = writeBoolean(Prefs.KEY_SHOW_BOLT, value)
     fun setDualSim(value: Boolean) = writeBoolean(Prefs.KEY_DUAL_SIM, value)
+    fun setTripleSingleSimDual(value: Boolean) = writeBoolean(Prefs.KEY_TRIPLE_SINGLE_SIM_DUAL, value)
+    fun setWifiScale(value: Int) = writeInt(Prefs.KEY_WIFI_SCALE, value)
+    fun setForce5GA(value: Boolean) = writeBoolean(Prefs.KEY_FORCE_5GA, value)
+    fun setShadeStyleSplit(value: Boolean) = writeBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, value)
+    fun setShadeStyle(value: Int) = writeInt(Prefs.KEY_SHADE_STYLE, value)
     fun setValueCentred(value: Boolean) = writeBoolean(key(Prefs.KEY_VALUE_CENTRED), value)
     /** 0 = hidden, 1 = inside the ring, 2 = outside it. */
     fun setMobileTypeMode(value: Int) = writeInt(key(Prefs.KEY_MOBILE_TYPE_MODE), value)
@@ -175,6 +180,11 @@ class SettingsRepository(context: Context) {
     fun setPerfScale(value: Int) = writeInt(key(Prefs.KEY_PERF_SCALE), value)
     fun setPerfWeight(value: Int) = writeInt(key(Prefs.KEY_PERF_WEIGHT), value)
     fun setGlyphScale(value: Int) = writeInt(key(Prefs.KEY_GLYPH_SCALE), value)
+    /** ★ v109：下拉面板尺寸单独调整开关。 */
+    fun setGlyphScaleShadeSplit(value: Boolean) =
+        writeBoolean(Prefs.KEY_GLYPH_SCALE_SHADE_SPLIT, value)
+    /** ★ v109：下拉面板独立尺寸（%）。 */
+    fun setGlyphScaleShade(value: Int) = writeInt(Prefs.KEY_GLYPH_SCALE_SHADE, value)
     fun setBurnInProtect(value: Boolean) = writeBoolean(Prefs.KEY_BURN_IN_PROTECT, value)
     fun setBurnInAmplitude(value: Int) = writeInt(Prefs.KEY_BURN_IN_AMPLITUDE, value)
     fun setBurnInPeriod(value: Int) = writeInt(Prefs.KEY_BURN_IN_PERIOD, value)

@@ -143,6 +143,13 @@ public final class Prefs {
      */
     public static final String KEY_DUAL_SIM = "dual_sim_signal";
     /**
+     * ★ v112：三层环专属——单卡时也画双排信号（两圈信号弧）。
+     * 内圈复制唯一那张卡的信号格数；不影响圆环/矩形/胶囊的双卡点阵规则。
+     */
+    public static final String KEY_TRIPLE_SINGLE_SIM_DUAL = "triple_single_sim_dual_rows";
+    /** ★ v112：测试开关——普通 5G 也按 5GA 显示，所有样式与位置有效。默认关。 */
+    public static final String KEY_FORCE_5GA = "force_5ga_label";
+    /**
      * Where the mobile signal is drawn: inside the glyph, or as a status-bar view
      * outside it.
      *
@@ -381,6 +388,22 @@ public final class Prefs {
      * 状态栏行外。这是用户明确要的"可以出状态栏，只要图像显示完全"。
      */
     public static final String KEY_GLYPH_SCALE = "glyph_scale_pct";
+    /** ★ v112：Wi-Fi 弧组独立大小（百分比 60–140），四种样式通用；100 = 原尺寸。 */
+    public static final String KEY_WIFI_SCALE = "wifi_scale_pct";
+
+    /**
+     * ★ v109：下拉面板尺寸<b>单独调整</b>开关。
+     * 开：下拉面板（split_shade_status_bar）用 {@link #KEY_GLYPH_SCALE_SHADE} 的独立尺寸，
+     * 状态栏/锁屏仍用 {@link #KEY_GLYPH_SCALE}；关：三处共用主尺寸（原行为）。
+     */
+    public static final String KEY_GLYPH_SCALE_SHADE_SPLIT = "glyph_scale_shade_split";
+    /** ★ v109：下拉面板独立尺寸（%），仅 {@link #KEY_GLYPH_SCALE_SHADE_SPLIT} 开时生效。 */
+    public static final String KEY_GLYPH_SCALE_SHADE = "glyph_scale_shade_pct";
+
+    /** ★ v112：下拉面板样式单独选择开关（开时状态栏/锁屏用主样式，下拉用独立样式）。 */
+    public static final String KEY_SHADE_STYLE_SPLIT = "shade_style_split";
+    /** ★ v112：下拉面板的独立样式（0–3，仅 {@link #KEY_SHADE_STYLE_SPLIT} 开时生效）。 */
+    public static final String KEY_SHADE_STYLE = "shade_style";
 
     /**
      * ★ v72：<b>防烧屏</b>总开关。
@@ -519,6 +542,12 @@ public final class Prefs {
      */
     public static final int STYLE_CAPSULE = 2;
     /**
+     * ★ v110：三层环（移植 FucSuperX 的 Ring 样式 2）。左上 15°–230° 电量弧 +
+     * 顶部电量数字（充电带闪电），右上网络图标（Wi-Fi / 制式 / 飞机），
+     * 内部两个同心信号环（外=卡 1、内=卡 2）各 4 段；单卡只画外环，飞行不画。
+     */
+    public static final int STYLE_TRIPLE = 3;
+    /**
      * The ring, for every install that has never chosen.
      *
      * <p>Only the styles themselves are honoured: an unrecognised stored value
@@ -555,6 +584,9 @@ public final class Prefs {
      * SIM, and the second row is an opt-in reading for a dual-SIM device.
      */
     public static final boolean DEF_DUAL_SIM = false;
+    /** ★ v112：默认关，单卡三层环仍只画一圈。 */
+    public static final boolean DEF_TRIPLE_SINGLE_SIM_DUAL = false;
+    public static final boolean DEF_FORCE_5GA = false;
 
     public static final boolean DEF_ROLE_COLORS = true;
     public static final int DEF_COLOR_CRITICAL_ON_DARK = 0xFFFF3B30;
@@ -813,6 +845,13 @@ public final class Prefs {
     public static final int DEF_PERF_WEIGHT = 700;
     /** v73：三合一默认吃满系统给的那块区域（= 现状）。 */
     public static final int DEF_GLYPH_SCALE = 100;
+    public static final int DEF_WIFI_SCALE = 100;
+    /** ★ v109：下拉尺寸单独调整默认<b>关</b>（三处共用主尺寸，保持原行为）。 */
+    public static final boolean DEF_GLYPH_SCALE_SHADE_SPLIT = false;
+    /** ★ v109：下拉面板独立尺寸默认 100%（与主尺寸一致）。 */
+    public static final int DEF_GLYPH_SCALE_SHADE = 100;
+    public static final boolean DEF_SHADE_STYLE_SPLIT = false;
+    public static final int DEF_SHADE_STYLE = STYLE_RING;
     /**
      * v72：默认<b>开</b>防烧屏 —— 屏幕残影不可逆，默认保护比默认裸奔安全，
      * 且默认幅度小到看不出来；不喜欢可在设置里关掉。
@@ -983,6 +1022,8 @@ public final class Prefs {
      * 下限 60 再小信号点与弧线就开始糊。
      */
     public static final int MIN_GLYPH_SCALE = 60;
+    public static final int MIN_WIFI_SCALE = 60;
+    public static final int MAX_WIFI_SCALE = 140;
     /**
      * ★ 「解除尺寸限制」**开启**时的整体尺寸上限 = 130。
      * 130% 是**实机实测**的物理上限：视图 124px，在状态栏行里上下各溢约 8.5px，
@@ -1028,7 +1069,7 @@ public final class Prefs {
     public static final int MAX_MOBILE_TYPE_MODE = MOBILE_TYPE_OUT_RING;
 
     public static final int MIN_TRIO_STYLE = STYLE_RING;
-    public static final int MAX_TRIO_STYLE = STYLE_CAPSULE;
+    public static final int MAX_TRIO_STYLE = STYLE_TRIPLE;
 
     public static final int MIN_SIGNAL_MODE = SIGNAL_IN_RING;
     public static final int MAX_SIGNAL_MODE = SIGNAL_OUT_RING;

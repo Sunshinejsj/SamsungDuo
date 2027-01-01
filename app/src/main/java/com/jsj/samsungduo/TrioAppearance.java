@@ -33,6 +33,8 @@ public final class TrioAppearance {
     public final boolean rect;
     /** ★ 胶囊移植：True when {@link #style} is the capsule arrangement. */
     public final boolean capsule;
+    /** ★ v110：三层环（STYLE_TRIPLE）。非 rect 非 capsule，绘制走独立分支。 */
+    public final boolean triple;
     /** The master switch. False hands every slot back to MIUI. */
     public final boolean glyph;
     /** The Wi-Fi arcs are wanted; ink also needs a signal - see {@link #wifiInk}. */
@@ -44,6 +46,8 @@ public final class TrioAppearance {
      * neither Wi-Fi ink nor a charger to report - see {@link #dualReading}.
      */
     public final boolean dualSim;
+    /** ★ v112：三层环专属，单卡也画两圈信号弧（内圈复制该卡）。 */
+    public final boolean tripleSingleSimDual;
     /** ★ v73：电池温度读数 wanted。★ v75：功率读数已删，只剩这一项。 */
     public final boolean perfTemp;
     /** ★ v73：两项读数在自适应字号之上的整体缩放（%）。 */
@@ -58,6 +62,8 @@ public final class TrioAppearance {
      * 让描边、弧线、数字、环外标签字号一起缩，而不是只缩某一个绘制调用。
      */
     public final int glyphScale;
+    /** ★ v112：Wi-Fi 弧组相对大小（1.0 = 原尺寸），四种样式通用。 */
+    public final float wifiScale;
     /** {@link Prefs#SIGNAL_IN_RING} or {@link Prefs#SIGNAL_OUT_RING}. */
     public final int signalMode;
     /** The signal is the glyph's own level dots. */
@@ -167,17 +173,29 @@ public final class TrioAppearance {
     public final int typeWeight;
 
     private TrioAppearance(TrioSettings c) {
-        style = c.trioStyle;
-        rect = c.trioStyle == Prefs.STYLE_RECT;
-        capsule = c.trioStyle == Prefs.STYLE_CAPSULE;
+        this(c, 0, -1);
+    }
+
+    /**
+     * ★ v109：{@code glyphScaleOverride &gt; 0} 时用它替换 {@code c.glyphScale}。
+     * ★ v112：{@code styleOverride &gt;= 0} 时用它替换 {@code c.trioStyle}。
+     * 下拉面板尺寸/样式单独调整用：每个挂载点各建各的 appearance，互不影响。
+     */
+    private TrioAppearance(TrioSettings c, int glyphScaleOverride, int styleOverride) {
+        style = (styleOverride >= 0) ? styleOverride : c.trioStyle;
+        rect = style == Prefs.STYLE_RECT;
+        capsule = style == Prefs.STYLE_CAPSULE;
+        triple = style == Prefs.STYLE_TRIPLE;
         glyph = c.enabled;
         wifi = c.showWifi;
         mobile = c.showMobile;
         dualSim = c.dualSim;
+        tripleSingleSimDual = c.tripleSingleSimDual;
         perfTemp = c.perfTemp;
         perfScale = c.perfScale;
         perfWeight = c.perfWeight;
-        glyphScale = c.glyphScale;
+        glyphScale = (glyphScaleOverride > 0) ? glyphScaleOverride : c.glyphScale;
+        wifiScale = c.wifiScale / 100f;
         signalMode = c.signalMode;
         signalInRing = c.signalMode == Prefs.SIGNAL_IN_RING;
         signalOutOfRing = c.signalMode == Prefs.SIGNAL_OUT_RING;
@@ -232,6 +250,23 @@ public final class TrioAppearance {
     /** The appearance of {@code cfg}, or of the shipped defaults when it is null. */
     public static TrioAppearance of(TrioSettings cfg) {
         return new TrioAppearance(cfg == null ? TrioSettings.defaults() : cfg);
+    }
+
+    /**
+     * ★ v109：同 {@link #of(TrioSettings)}，但整体尺寸用 {@code glyphScaleOverride}
+     * （&gt;0 时）。供下拉尺寸单独调整按挂载点覆盖，0 = 不覆盖。
+     */
+    public static TrioAppearance of(TrioSettings cfg, int glyphScaleOverride) {
+        return new TrioAppearance(cfg == null ? TrioSettings.defaults() : cfg, glyphScaleOverride, -1);
+    }
+
+    /**
+     * ★ v112：同 {@link #of(TrioSettings, int)}，另可按挂载点覆盖样式
+     * （{@code styleOverride >= 0} 时生效；下拉面板独立样式用）。
+     */
+    public static TrioAppearance of(TrioSettings cfg, int glyphScaleOverride, int styleOverride) {
+        return new TrioAppearance(cfg == null ? TrioSettings.defaults() : cfg,
+                glyphScaleOverride, styleOverride);
     }
 
     /**

@@ -26,6 +26,9 @@
     <string name="trio_style_ring">圆环</string>
     <string name="trio_style_rect">矩形</string>
     <string name="trio_style_capsule">胶囊</string>
+    <string name="trio_style_triple">三层环</string>
+    <string name="triple_single_sim_dual_title">单卡显示双排信号</string>
+    <string name="triple_single_sim_dual_summary">仅三层环生效：只有一张卡时也画两圈信号弧，内圈复制该卡信号格数。</string>
 
 
 
@@ -129,6 +132,15 @@
     <string name="glyph_scale_summary" formatted="false">整个三合一图标大小调整，可调范围 60–130%，默认 100% ，超过 100% 时图形与占位一起放大、高度大于状态栏其它图标，不会遮挡原生图标。</string>
     <string name="glyph_scale_summary_capped" formatted="false">整个三合一图标大小调整，可调范围 60–100%，默认 100% ，想要突破 100% 大小限制，请先打开「解除尺寸限制」开关。</string>
 
+    <string name="glyph_scale_shade_split_title">下拉面板尺寸单独调整</string>
+    <string name="glyph_scale_shade_split_summary">打开后，下拉面板使用下方独立尺寸，状态栏与锁屏仍用「三合一图标尺寸」。</string>
+    <string name="glyph_scale_shade_title">下拉面板尺寸</string>
+    <string name="glyph_scale_shade_summary" formatted="false">仅下拉面板生效，可调范围随「解除尺寸限制」为 60–100% 或 60–130%，默认 100%。</string>
+    <string name="shade_style_split_title">下拉面板样式单独选择</string>
+    <string name="shade_style_split_summary">打开后，状态栏与锁屏保持主样式，下拉面板使用下方独立样式。</string>
+    <string name="shade_style_title">下拉面板样式</string>
+    <string name="shade_style_summary">仅作用于下拉面板，不影响状态栏与锁屏。</string>
+
     <string name="perf_temp_title">电池温度</string>
     <string name="perf_temp_summary">在电池图标旁显示电池温度。</string>
     <string name="perf_outer_margin_title">温度读数边距</string>
@@ -171,6 +183,10 @@
     <string name="arc_stroke_title">弧线粗细</string>
     <string name="arc_stroke_summary">Wi-Fi 弧线的描边宽度。</string>
     <string name="arc_stroke_summary_rect">Wi-Fi 弧线的描边宽度。</string>
+    <string name="wifi_scale_title">Wi-Fi 弧大小</string>
+    <string name="wifi_scale_summary">按百分比缩放 Wi-Fi 弧与圆点，默认 100%，可调 60–140%。圆环、矩形、胶囊、三层环全部生效，不影响信号弧大小。</string>
+    <string name="force_5ga_title">始终显示 5GA（测试）</string>
+    <string name="force_5ga_summary">测试开关：打开后普通 5G 也按 5GA 显示，所有样式及环内、环外、充电组合均生效；关闭后恢复按真实网络区分。</string>
 
     <string name="value_size_title">数字字号</string>
     <string name="value_size_summary">电量百分比文字的尺寸。注意「电量数字居中」打开时，居中的数字最大放大到原值的 1.4 倍，38 及以上不再变大。</string>

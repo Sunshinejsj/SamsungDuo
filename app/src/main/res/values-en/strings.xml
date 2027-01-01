@@ -26,6 +26,9 @@
     <string name="trio_style_ring">Ring</string>
     <string name="trio_style_rect">Rectangular</string>
     <string name="trio_style_capsule">Capsule</string>
+    <string name="trio_style_triple">Triple ring</string>
+    <string name="triple_single_sim_dual_title">Two signal rows on single SIM</string>
+    <string name="triple_single_sim_dual_summary">Triple ring only: draw two signal arcs even with one SIM, copying the active SIM level into the inner arc.</string>
 
 
 
@@ -127,6 +130,15 @@
     <string name="glyph_scale_summary" formatted="false">Overall size of the trio icon, 60-130%, default 100%. Past 100% the drawing and its reserved space grow together and the icon may overflow the status bar row, in the shade as well.</string>
     <string name="glyph_scale_summary_capped" formatted="false">Overall size of the trio icon, 60-100%, default 100%. To go past 100%, turn on "draw in its own window" first.</string>
 
+    <string name="glyph_scale_shade_split_title">Shade size separately</string>
+    <string name="glyph_scale_shade_split_summary">When on, the pull-down shade uses its own size below; the status bar and keyguard keep using "Trio icon size".</string>
+    <string name="glyph_scale_shade_title">Shade panel size</string>
+    <string name="glyph_scale_shade_summary" formatted="false">Applies to the pull-down shade only; range follows "unlock size limit" (60-100% or 60-130%), default 100%.</string>
+    <string name="shade_style_split_title">Separate shade style</string>
+    <string name="shade_style_split_summary">When on, the status bar and keyguard keep the main style while the pull-down shade uses its own style below.</string>
+    <string name="shade_style_title">Shade style</string>
+    <string name="shade_style_summary">Applies to the pull-down shade only; status bar and keyguard are unaffected.</string>
+
     <string name="perf_temp_title">Battery temperature</string>
     <string name="perf_temp_summary">Shows the battery temperature next to the battery icon.</string>
     <string name="perf_outer_margin_title">Temperature reading margin</string>
@@ -169,6 +181,10 @@
     <string name="arc_stroke_title">Arc stroke</string>
     <string name="arc_stroke_summary">Stroke width of the Wi-Fi arcs.</string>
     <string name="arc_stroke_summary_rect">Width of the Wi-Fi arc stroke.</string>
+    <string name="wifi_scale_title">Wi-Fi arc size</string>
+    <string name="wifi_scale_summary">Scales the Wi-Fi arcs and dot by percentage (default 100%, range 60–140%). Applies to ring, rect, capsule and triple ring; signal arcs are unchanged.</string>
+    <string name="force_5ga_title">Always show 5GA (test)</string>
+    <string name="force_5ga_summary">Test switch: shows 5GA even on plain 5G across all styles, in-ring, out-of-ring and charge pairs. Off restores real network detection.</string>
 
     <string name="value_size_title">Number size</string>
     <string name="value_size_summary">Size of the percentage text. With "centre the level" on, the centred digits grow up to 1.4x and stop at 38.</string>

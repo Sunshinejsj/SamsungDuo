@@ -211,13 +211,13 @@ public final class TrioPreviewView extends View {
             // false: the glyph must not punch a hole through the preview background.
             TrioRenderer.drawInto(canvas, innerW, drawH, level, charging, quickCharging,
                     powerSave, low, wifiLevel, mobileLevel, slotLevels, mobileType, foreground,
-                    settings, false);
+                    settings, false, 0);
         } else {
             canvas.translate(pad, pad);
             // false: the glyph must not punch a hole through the preview background.
             TrioRenderer.drawInto(canvas, innerW, innerH, level, charging, quickCharging,
                     powerSave, low, wifiLevel, mobileLevel, slotLevels, mobileType, foreground,
-                    settings, false);
+                    settings, false, 0);
         }
         canvas.restoreToCount(save);
     }

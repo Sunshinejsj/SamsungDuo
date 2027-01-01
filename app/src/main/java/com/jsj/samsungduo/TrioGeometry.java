@@ -872,6 +872,9 @@ final class TrioGeometry {
     static final float BOLT_INK_CY = 12.05f;
     /** The bolt's ink width, measured off the same path (x spans 51.3..67.6). */
     static final float BOLT_INK_W = 16.3f;
+    /** ★ v110：BOLT path 墨盒左上角（x=51.3、y=2.1），三层环闪电参数化平移用。 */
+    static final float BOLT_INK_X0 = 51.3f;
+    static final float BOLT_INK_Y0 = 2.1f;
 
     // ------------------------------------------------- 顶部空位 / 闪电+同伴 组合
     /**

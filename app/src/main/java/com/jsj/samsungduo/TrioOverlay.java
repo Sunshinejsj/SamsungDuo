@@ -150,15 +150,23 @@ public final class TrioOverlay {
      * （父容器 {@code clipChildren=false} 管不了那一层），所以必须让视图跟着长，
      * 再靠"跳行高上限 + 关容器裁剪"让它溢出状态栏行 —— 用户明确许可。
      */
-    private static float wantWidth() {
-        final int scale = effectiveGlyphScale();
+    private float wantWidth() {
+        final int scale = instanceGlyphScale();
         return (scale > 100) ? GLYPH_WIDTH_TREE_DP * scale / 100f : GLYPH_WIDTH_TREE_DP;
     }
 
-    /** ★ 胶囊样式：墨迹盒接近 2:1，宿主尺寸要按宽扁比例另算。 */
-    private static boolean isCapsuleStyle() {
+    /**
+     * ★ v112：本实例生效的样式。「下拉面板样式单独选择」开且本实例挂在下拉面板时
+     * 用独立样式；状态栏/锁屏始终用主样式。
+     */
+    private int instanceStyle() {
         final TrioSettings cfg = TrioConfig.get();
-        return cfg != null && cfg.trioStyle == Prefs.STYLE_CAPSULE;
+        return (cfg.shadeStyleSplit && shadeRow) ? cfg.shadeStyle : cfg.trioStyle;
+    }
+
+    /** ★ 胶囊样式：墨迹盒接近 2:1，宿主尺寸要按宽扁比例另算。 */
+    private boolean isCapsuleStyle() {
+        return instanceStyle() == Prefs.STYLE_CAPSULE;
     }
 
     // ------------------------------------------------- 横屏尺寸回退（v100 → v101 模式无关）
@@ -217,13 +225,19 @@ public final class TrioOverlay {
     }
 
     /**
-     * 有效尺寸：横屏且设定 >100% 时封顶 100%，否则用设定值。
+     * ★ v109：本实例生效的整体尺寸。
      *
-     * <p>树/窗口两模式都走它。注意树模式 glyphScale 也可能 >100%
+     * <p>「下拉面板尺寸单独调整」开启且本实例挂在下拉面板时用独立值
+     * {@code glyphScaleShade}；状态栏/锁屏始终用主值 {@code glyphScale}。
+     * 横屏且设定 &gt;100% 时封顶 100%（与原规则一致，对两档同样生效）。
+     *
+     * <p>树/窗口两模式都走它。注意树模式 glyphScale 也可能 &gt;100%
      * （实机日志44：树模式 130%），故横屏回退对树模式同样必要、不再假设"树=100%"。
      */
-    private static int effectiveGlyphScale() {
-        final int scale = TrioConfig.get().glyphScale;
+    private int instanceGlyphScale() {
+        final TrioSettings cfg = TrioConfig.get();
+        final int scale = (cfg.glyphScaleShadeSplit && shadeRow)
+                ? cfg.glyphScaleShade : cfg.glyphScale;
         return (scale > 100 && isLandscapeNow()) ? 100 : scale;
     }
     /**
@@ -317,7 +331,7 @@ public final class TrioOverlay {
             MAIN.post(() -> {
                 try {
                     TrioState.pollSimsNow(); // 无视限频，按新判据重算 sMobileType
-                    final String type = TrioState.sMobileType;
+                    final String type = TrioState.displayMobileType(TrioState.sMobileType);
                     for (TrioOverlay inst : sLiveMap.values()) {
                         if (inst == null || inst.glyph == null) {
                             continue;
@@ -361,6 +375,9 @@ public final class TrioOverlay {
                 @Override
                 public void onConfigChanged() {
                     reevaluateAll();
+                    // ★ v112：制式改写开关切换时同步重刷环外标签；普通设置变更
+                    //   重采样开销可忽略（仍走限频轮询）。
+                    refreshNetworkType();
                 }
             });
         } catch (Throwable ignored) {
@@ -445,6 +462,8 @@ public final class TrioOverlay {
     private boolean treeAttached = false;
     /** 当前这套是不是锁屏（KeyguardStatusBarView）。★ v82fix：锁屏不应用「整组左右平移」。 */
     private boolean keyguardRow = false;
+    /** ★ v109：当前这套是不是下拉面板（split_shade_status_bar）。尺寸单独调整的分档依据。 */
+    private boolean shadeRow = false;
     private int retryCount;
     private int lastLoggedX = Integer.MIN_VALUE;
     private int lastLoggedY = Integer.MIN_VALUE;
@@ -759,7 +778,7 @@ public final class TrioOverlay {
             //   会跳过下面的"行高上限"保护（!overCap 才收高度）→ 渲染到 100% 大小却不按
             //   行高收，差一点被裁（用户实测：130% 横屏"缩小了但没到干净 100%、还差一点
             //   露在外面"）。改用 effective 后，横屏自动回退与手动设 100% 走同一条路。
-            final boolean overCap = effectiveGlyphScale() > 100;
+            final boolean overCap = instanceGlyphScale() > 100;
             if (shadeRow || overCap) {
                 // >100% 时逐层放开（上到窗口外壳），否则放大后上下会被裁掉几像素
                 allowOverflow(parent, overCap);
@@ -768,7 +787,7 @@ public final class TrioOverlay {
             //   已挂载且"陪衬集合"与当前设置一致 → 什么都不用做；
             //   不一致（用户在设置里改了位置开关）→ 整体重挂一次。
             final TrioSettings cfg = TrioConfig.get();
-            final TrioAppearance app = TrioAppearance.of(cfg);
+            final TrioAppearance app = TrioAppearance.of(cfg, instanceGlyphScale(), instanceStyle());
             // ★ v59：移植版语义 —— **关闭＝隐藏，环外＝模块自己画**。
             //   所以这里不再要求「堆叠信号」开关：「堆叠」在原版里的含义是
             //   "关闭则沿用系统原生的移动信号图标"，而本机原生图标已被用户
@@ -807,6 +826,9 @@ public final class TrioOverlay {
                     ? "" : statusBarRoot.getClass().getSimpleName();
             final boolean keyguardRow = "KeyguardStatusBarView".equals(rootName);
             this.keyguardRow = keyguardRow;
+            // ★ v109：三个 root 里只有下拉面板不是两套状态栏，据此分档
+            //（状态栏/锁屏同档用主尺寸，下拉在开关开启时用独立尺寸）。
+            this.shadeRow = !keyguardRow && !"PhoneStatusBarView".equals(rootName);
             // ★ v29 起统一为【正方形 + 目标 dp】：正方形保证 inkScale 只由边长决定、形状不变形。
             // ★ v50：宽度只作为"容器太窄时的兜底"（SIZE_RATIO 已放到 1.20，见其注释），
             //   真正的硬约束是下面的【容器高度上限】。三步走：
@@ -1022,13 +1044,13 @@ public final class TrioOverlay {
                             TrioRenderer.perfWidth("99\u00B0C", perfBase, app),
                             TrioRenderer.perfHeight("99\u00B0C", perfBase, app), 0, 0);
                 }
-                attachedGlyphScale = cfg.glyphScale;
-                attachedEffScale = effectiveGlyphScale();
+                attachedGlyphScale = instanceGlyphScale();
+                attachedEffScale = attachedGlyphScale;
                 attachedRowH = statusBarRoot.getHeight();
                 if (changed) {
                     TrioHooks.log(LOG_OK, "overlay: resized in place w=" + w + " h=" + h
                             + " rowH=" + rowHNow + " hBase=" + heightBase
-                            + " scale=" + effectiveGlyphScale()
+                            + " scale=" + instanceGlyphScale()
                             + " land=" + isLandscapeNow() + " keyguard=" + keyguardRow
                             + " root=" + rootName
                             + " cw=" + containerW);
@@ -1109,8 +1131,8 @@ public final class TrioOverlay {
             parent.addView(glyph, lp);
             glyph.requestLayout();
             // ★ v76：记下这次挂载用的尺寸与行高，供下次"要不要重挂"的判定。
-            attachedGlyphScale = cfg.glyphScale;
-            attachedEffScale = effectiveGlyphScale();
+            attachedGlyphScale = instanceGlyphScale();
+            attachedEffScale = attachedGlyphScale;
             attachedRowH = statusBarRoot.getHeight();
             // ★ v69：挂载后立刻同步一次整组边距（尤其陪衬那几块的 offset）。
             //   挂载瞬间布局还没跑、左邻居宽度不可知，之后由 onDraw 每帧复核兜住。
@@ -1125,7 +1147,7 @@ public final class TrioOverlay {
                     + " rootH=" + ((statusBarRoot == null) ? 0 : statusBarRoot.getHeight())
                     // ★ v106：实际用的行高基准（旋转当时那次 = 缓存值，其余 = 实测量）
                     + " hBase=" + lastHeightBase
-                    + " scale=" + effectiveGlyphScale()
+                    + " scale=" + instanceGlyphScale()
                     + " overCap=" + overCap
                     + " keyguard=" + keyguardRow
                     + " lpType=" + lp.getClass().getName()
@@ -1697,7 +1719,7 @@ public final class TrioOverlay {
      */
     private int computeSideBoxH() {
         final TrioSettings cfg = TrioConfig.get();
-        final TrioAppearance app = TrioAppearance.of(cfg);
+        final TrioAppearance app = TrioAppearance.of(cfg, instanceGlyphScale(), instanceStyle());
         if (statusBarRoot == null) {
             return 0;
         }
@@ -2569,7 +2591,7 @@ public final class TrioOverlay {
             // ★ v100：横屏 >100% 回退 100%（见 effectiveGlyphScale），竖屏恢复设定值。
             // ★ v108：窗口模式不一定每帧都走 onDraw，这里用之前先刷新一次方向。
             refreshLandscape(root);
-            final int scale = effectiveGlyphScale();
+            final int scale = instanceGlyphScale();
             final int edge = TrioRenderer.viewEdgeForInk(wantWidth() * density);
             // ★ 胶囊：高度沿用同一套算法，宽度按宽扁比例另给。
             final int w = isCapsuleStyle() ? TrioRenderer.capsuleViewWidth(edge) : edge;
@@ -2691,7 +2713,7 @@ public final class TrioOverlay {
             try {
                 state.refresh();
                 final TrioSettings cfg = TrioConfig.get();
-                final TrioAppearance app = TrioAppearance.of(cfg);
+                final TrioAppearance app = TrioAppearance.of(cfg, instanceGlyphScale(), instanceStyle());
                 final float density = getResources().getDisplayMetrics().density;
                 if (kind == SIDE_SIGNAL) {
                     // ★ 与环内四点同一份数据、同一套 0~4 档
@@ -3186,6 +3208,8 @@ public final class TrioOverlay {
 
         /** ★ v108：上次按它算过尺寸的方向（每个实例各存一份，不共享，见 checkSize）。 */
         private boolean appliedLandscape = false;
+        /** ★ v112：上次按它算过尺寸的样式（下拉独立样式切换时触发重算）。 */
+        private int appliedStyle = -1;
         /** ★ v108：上次按它算过尺寸的「整体尺寸」滑块值。 */
         private int appliedScale = -1;
         /** ★ 已应用尺寸时的行高；行高一变就必须重算，否则会被更矮的行裁掉。 */
@@ -3232,7 +3256,8 @@ public final class TrioOverlay {
             try {
                 // ★ v108：无条件刷新全局方向标记（幂等，值由 Configuration 决定）。
                 final boolean land = refreshLandscape(this);
-                final int scale = TrioConfig.get().glyphScale;
+                final int scale = instanceGlyphScale();
+                final int style = instanceStyle();
                 // ★ 行高也必须参与判定：锁屏↔状态栏切换、下拉收起↔展开、状态栏两行互换，
                 //   行高都会变，而方向与「整体尺寸」没动 —— 旧逻辑只看这两项，
                 //   于是尺寸停在上一行的取值上，被更矮的那一行裁掉（用户报的「偶尔图标裁剪缺失」）。
@@ -3242,7 +3267,7 @@ public final class TrioOverlay {
                 //   会漏掉这种"宽度变、高度不变"的情况，导致旧 lp 残留、图标变小。
                 final View par = (getParent() instanceof View) ? (View) getParent() : null;
                 final int rowW = (par == null) ? -1 : par.getWidth();
-                if (land == appliedLandscape && scale == appliedScale
+                if (land == appliedLandscape && scale == appliedScale && style == appliedStyle
                         && rowH == appliedRowH && rowW == appliedRowW) {
                     // 方向/尺寸/行高/行宽都没变：只在"刚改过、还没收敛"时继续复核。
                     if (settleFrames > 0) {
@@ -3253,11 +3278,12 @@ public final class TrioOverlay {
                 }
                 appliedLandscape = land;
                 appliedScale = scale;
+                appliedStyle = style;
                 appliedRowH = rowH;
                 appliedRowW = rowW;
                 TrioHooks.log(TrioHooks.LOG_INFO, "rot: size change land=" + land
                         + " scale=" + scale
-                        + " effScale=" + effectiveGlyphScale()
+                        + " effScale=" + instanceGlyphScale()
                         + " rowH=" + rowH
                         + " tree=" + treeAttached
                         + " root=" + ((statusBarRoot == null)
@@ -3295,7 +3321,8 @@ public final class TrioOverlay {
                 // ★ v82：整组左右平移的另一半（translationX）。放这里是因为
                 //   防烧屏关着时每秒循环是停的，只有绘制这条路每条路径都经过。
                 syncGroupShift();
-                TrioRenderer.drawState(canvas, getWidth(), getHeight(), state, TrioConfig.get());
+                TrioRenderer.drawState(canvas, getWidth(), getHeight(), state, TrioConfig.get(),
+                        instanceGlyphScale(), instanceStyle());
                 if (!drawLogged) {
                     drawLogged = true;
                     // 打印 inkScale：宽度/高度小于 INK_W(117) 时整体会缩小，
@@ -3304,7 +3331,7 @@ public final class TrioOverlay {
                             canvas.getWidth(), canvas.getHeight());
                     // ★ 信号四点判定链诊断：一次定位"没画"还是"画了看不见"
                     final TrioSettings cfg = TrioConfig.get();
-                    final TrioAppearance app = TrioAppearance.of(cfg);
+                    final TrioAppearance app = TrioAppearance.of(cfg, instanceGlyphScale(), instanceStyle());
                     TrioHooks.log(TrioHooks.LOG_INFO, "overlay: draw ok canvas="
                             + canvas.getWidth() + "x" + canvas.getHeight()
                             + " inkScale=" + inkScale

@@ -59,6 +59,10 @@ public final class TrioSettings {
      * {@link TrioAppearance#dualSimRows(boolean, boolean, int)}.
      */
     public boolean dualSim;
+    /** ★ v112：三层环专属，单卡时仍画两圈信号弧（内圈复制该卡）。 */
+    public boolean tripleSingleSimDual;
+    /** ★ v112：测试开关，普通 5G 也按 5GA 显示（所有样式、环内/环外/组合均生效）。 */
+    public boolean force5GA;
     /**
      * Where the mobile signal is drawn: {@link Prefs#SIGNAL_IN_RING} or
      * {@link Prefs#SIGNAL_OUT_RING}. Clamped to that range wherever it is read.
@@ -211,6 +215,16 @@ public final class TrioSettings {
     public int perfOuterMarginRight;
     /** v73：三合一整体尺寸（%）。 */
     public int glyphScale;
+    /** ★ v112：Wi-Fi 弧组大小（%，60–140），四种样式通用。 */
+    public int wifiScale;
+    /** ★ v109：下拉面板尺寸单独调整（开关）。开时下拉用 {@link #glyphScaleShade}。 */
+    public boolean glyphScaleShadeSplit;
+    /** ★ v109：下拉面板独立尺寸（%），仅 {@link #glyphScaleShadeSplit} 开时生效。 */
+    public int glyphScaleShade;
+    /** ★ v112：下拉面板样式单独选择开关。 */
+    public boolean shadeStyleSplit;
+    /** ★ v112：下拉面板独立样式（0–3），仅 {@link #shadeStyleSplit} 开时生效。 */
+    public int shadeStyle;
 
     /**
      * ★ v72 防烧屏总开关。状态栏不在三星原生防烧屏的适用范围里（反编译实证），
@@ -243,6 +257,8 @@ public final class TrioSettings {
         s.valueCentred = Prefs.DEF_VALUE_CENTRED;
         s.trioStyle = Prefs.DEF_TRIO_STYLE;
         s.dualSim = Prefs.DEF_DUAL_SIM;
+        s.tripleSingleSimDual = Prefs.DEF_TRIPLE_SINGLE_SIM_DUAL;
+        s.force5GA = Prefs.DEF_FORCE_5GA;
         s.signalMode = Prefs.DEF_SIGNAL_MODE;
         s.stackedSignal = Prefs.DEF_STACKED_SIGNAL;
         s.dataSimOnly = Prefs.DEF_DATA_SIM_ONLY;
@@ -288,6 +304,11 @@ public final class TrioSettings {
         s.perfOuterMargin = Prefs.DEF_PERF_OUTER_MARGIN;
         s.perfOuterMarginRight = Prefs.DEF_PERF_OUTER_MARGIN_RIGHT;
         s.glyphScale = Prefs.DEF_GLYPH_SCALE;
+        s.wifiScale = Prefs.DEF_WIFI_SCALE;
+        s.glyphScaleShadeSplit = Prefs.DEF_GLYPH_SCALE_SHADE_SPLIT;
+        s.glyphScaleShade = Prefs.DEF_GLYPH_SCALE_SHADE;
+        s.shadeStyleSplit = Prefs.DEF_SHADE_STYLE_SPLIT;
+        s.shadeStyle = Prefs.DEF_SHADE_STYLE;
         s.burnInProtect = Prefs.DEF_BURN_IN_PROTECT;
         s.burnInAmplitude = Prefs.DEF_BURN_IN_AMPLITUDE;
         s.burnInPeriodSec = Prefs.DEF_BURN_IN_PERIOD;
@@ -336,6 +357,8 @@ public final class TrioSettings {
         s.mobileTypeMode = readMobileTypeMode(p, Prefs.capKeyAware(Prefs.KEY_MOBILE_TYPE_MODE, capsule));
         s.valueCentred = p.getBoolean(Prefs.capKeyAware(Prefs.KEY_VALUE_CENTRED, capsule), Prefs.DEF_VALUE_CENTRED);
         s.dualSim = p.getBoolean(Prefs.KEY_DUAL_SIM, Prefs.DEF_DUAL_SIM);
+        s.tripleSingleSimDual = p.getBoolean(Prefs.KEY_TRIPLE_SINGLE_SIM_DUAL, Prefs.DEF_TRIPLE_SINGLE_SIM_DUAL);
+        s.force5GA = p.getBoolean(Prefs.KEY_FORCE_5GA, Prefs.DEF_FORCE_5GA);
         s.signalMode = Prefs.clamp(
                 p.getInt(Prefs.capKeyAware(Prefs.KEY_SIGNAL_MODE, capsule), Prefs.DEF_SIGNAL_MODE),
                 Prefs.MIN_SIGNAL_MODE, Prefs.MAX_SIGNAL_MODE);
@@ -447,6 +470,19 @@ public final class TrioSettings {
         s.glyphScale = Prefs.clamp(
                 p.getInt(Prefs.capKeyAware(Prefs.KEY_GLYPH_SCALE, capsule), Prefs.DEF_GLYPH_SCALE),
                 Prefs.MIN_GLYPH_SCALE, glyphScaleCap);
+        s.wifiScale = Prefs.clamp(
+                p.getInt(Prefs.KEY_WIFI_SCALE, Prefs.DEF_WIFI_SCALE),
+                Prefs.MIN_WIFI_SCALE, Prefs.MAX_WIFI_SCALE);
+        // ★ v109：下拉独立尺寸与主尺寸同一上限（解除尺寸限制关=100、开=130）。
+        s.glyphScaleShadeSplit = p.getBoolean(
+                Prefs.KEY_GLYPH_SCALE_SHADE_SPLIT, Prefs.DEF_GLYPH_SCALE_SHADE_SPLIT);
+        s.glyphScaleShade = Prefs.clamp(
+                p.getInt(Prefs.KEY_GLYPH_SCALE_SHADE, Prefs.DEF_GLYPH_SCALE_SHADE),
+                Prefs.MIN_GLYPH_SCALE, glyphScaleCap);
+        s.shadeStyleSplit = p.getBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, Prefs.DEF_SHADE_STYLE_SPLIT);
+        s.shadeStyle = Prefs.clamp(
+                p.getInt(Prefs.KEY_SHADE_STYLE, Prefs.DEF_SHADE_STYLE),
+                Prefs.MIN_TRIO_STYLE, Prefs.MAX_TRIO_STYLE);
         s.burnInProtect = p.getBoolean(Prefs.KEY_BURN_IN_PROTECT, Prefs.DEF_BURN_IN_PROTECT);
         s.burnInAmplitude = Prefs.clamp(
                 p.getInt(Prefs.KEY_BURN_IN_AMPLITUDE, Prefs.DEF_BURN_IN_AMPLITUDE),
@@ -555,6 +591,8 @@ public final class TrioSettings {
         s.valueCentred = valueCentred;
         s.trioStyle = trioStyle;
         s.dualSim = dualSim;
+        s.tripleSingleSimDual = tripleSingleSimDual;
+        s.force5GA = force5GA;
         s.signalMode = signalMode;
         s.stackedSignal = stackedSignal;
         s.dataSimOnly = dataSimOnly;
@@ -600,6 +638,11 @@ public final class TrioSettings {
         s.perfOuterMargin = perfOuterMargin;
         s.perfOuterMarginRight = perfOuterMarginRight;
         s.glyphScale = glyphScale;
+        s.wifiScale = wifiScale;
+        s.glyphScaleShadeSplit = glyphScaleShadeSplit;
+        s.glyphScaleShade = glyphScaleShade;
+        s.shadeStyleSplit = shadeStyleSplit;
+        s.shadeStyle = shadeStyle;
         s.burnInProtect = burnInProtect;
         s.burnInAmplitude = burnInAmplitude;
         s.burnInPeriodSec = burnInPeriodSec;
@@ -639,6 +682,8 @@ public final class TrioSettings {
             case Prefs.KEY_VALUE_CENTRED: valueCentred = src.valueCentred; return true;
             case Prefs.KEY_TRIO_STYLE: trioStyle = src.trioStyle; return true;
             case Prefs.KEY_DUAL_SIM: dualSim = src.dualSim; return true;
+            case Prefs.KEY_TRIPLE_SINGLE_SIM_DUAL: tripleSingleSimDual = src.tripleSingleSimDual; return true;
+            case Prefs.KEY_FORCE_5GA: force5GA = src.force5GA; return true;
             case Prefs.KEY_SIGNAL_MODE: signalMode = src.signalMode; return true;
             case Prefs.KEY_STACKED_SIGNAL: stackedSignal = src.stackedSignal; return true;
             case Prefs.KEY_DATA_SIM_ONLY: dataSimOnly = src.dataSimOnly; return true;
@@ -681,6 +726,15 @@ public final class TrioSettings {
             case Prefs.KEY_PERF_SCALE: perfScale = src.perfScale; return true;
             case Prefs.KEY_PERF_WEIGHT: perfWeight = src.perfWeight; return true;
             case Prefs.KEY_GLYPH_SCALE: glyphScale = src.glyphScale; return true;
+            case Prefs.KEY_WIFI_SCALE: wifiScale = src.wifiScale; return true;
+            case Prefs.KEY_GLYPH_SCALE_SHADE_SPLIT:
+                glyphScaleShadeSplit = src.glyphScaleShadeSplit; return true;
+            case Prefs.KEY_GLYPH_SCALE_SHADE:
+                glyphScaleShade = src.glyphScaleShade; return true;
+            case Prefs.KEY_SHADE_STYLE_SPLIT:
+                shadeStyleSplit = src.shadeStyleSplit; return true;
+            case Prefs.KEY_SHADE_STYLE:
+                shadeStyle = src.shadeStyle; return true;
             case Prefs.KEY_BURN_IN_PROTECT: burnInProtect = src.burnInProtect; return true;
             case Prefs.KEY_BURN_IN_AMPLITUDE: burnInAmplitude = src.burnInAmplitude; return true;
             case Prefs.KEY_BURN_IN_PERIOD: burnInPeriodSec = src.burnInPeriodSec; return true;
@@ -719,6 +773,8 @@ public final class TrioSettings {
         s.mobileTypeMode = readMobileTypeMode(bundle, Prefs.capKeyAware(Prefs.KEY_MOBILE_TYPE_MODE, capsule));
         s.valueCentred = bundle.getBoolean(Prefs.capKeyAware(Prefs.KEY_VALUE_CENTRED, capsule), Prefs.DEF_VALUE_CENTRED);
         s.dualSim = bundle.getBoolean(Prefs.KEY_DUAL_SIM, Prefs.DEF_DUAL_SIM);
+        s.tripleSingleSimDual = bundle.getBoolean(Prefs.KEY_TRIPLE_SINGLE_SIM_DUAL, Prefs.DEF_TRIPLE_SINGLE_SIM_DUAL);
+        s.force5GA = bundle.getBoolean(Prefs.KEY_FORCE_5GA, Prefs.DEF_FORCE_5GA);
         s.signalMode = Prefs.clamp(
                 bundle.getInt(Prefs.capKeyAware(Prefs.KEY_SIGNAL_MODE, capsule), Prefs.DEF_SIGNAL_MODE),
                 Prefs.MIN_SIGNAL_MODE, Prefs.MAX_SIGNAL_MODE);
@@ -827,6 +883,19 @@ public final class TrioSettings {
         s.glyphScale = Prefs.clamp(
                 bundle.getInt(Prefs.capKeyAware(Prefs.KEY_GLYPH_SCALE, capsule), Prefs.DEF_GLYPH_SCALE),
                 Prefs.MIN_GLYPH_SCALE, bundleScaleCap);
+        s.wifiScale = Prefs.clamp(
+                bundle.getInt(Prefs.KEY_WIFI_SCALE, Prefs.DEF_WIFI_SCALE),
+                Prefs.MIN_WIFI_SCALE, Prefs.MAX_WIFI_SCALE);
+        // ★ v109：下拉独立尺寸与主尺寸同一上限。
+        s.glyphScaleShadeSplit = bundle.getBoolean(
+                Prefs.KEY_GLYPH_SCALE_SHADE_SPLIT, Prefs.DEF_GLYPH_SCALE_SHADE_SPLIT);
+        s.glyphScaleShade = Prefs.clamp(
+                bundle.getInt(Prefs.KEY_GLYPH_SCALE_SHADE, Prefs.DEF_GLYPH_SCALE_SHADE),
+                Prefs.MIN_GLYPH_SCALE, bundleScaleCap);
+        s.shadeStyleSplit = bundle.getBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, Prefs.DEF_SHADE_STYLE_SPLIT);
+        s.shadeStyle = Prefs.clamp(
+                bundle.getInt(Prefs.KEY_SHADE_STYLE, Prefs.DEF_SHADE_STYLE),
+                Prefs.MIN_TRIO_STYLE, Prefs.MAX_TRIO_STYLE);
         s.burnInProtect = bundle.getBoolean(Prefs.KEY_BURN_IN_PROTECT, Prefs.DEF_BURN_IN_PROTECT);
         s.burnInAmplitude = Prefs.clamp(
                 bundle.getInt(Prefs.KEY_BURN_IN_AMPLITUDE, Prefs.DEF_BURN_IN_AMPLITUDE),
@@ -919,6 +988,8 @@ public final class TrioSettings {
         b.putBoolean(Prefs.capKeyAware(Prefs.KEY_VALUE_CENTRED, capsule), valueCentred);
         b.putInt(Prefs.KEY_TRIO_STYLE, trioStyle);
         b.putBoolean(Prefs.KEY_DUAL_SIM, dualSim);
+        b.putBoolean(Prefs.KEY_TRIPLE_SINGLE_SIM_DUAL, tripleSingleSimDual);
+        b.putBoolean(Prefs.KEY_FORCE_5GA, force5GA);
         b.putInt(Prefs.capKeyAware(Prefs.KEY_SIGNAL_MODE, capsule), signalMode);
         b.putBoolean(Prefs.KEY_STACKED_SIGNAL, stackedSignal);
         b.putBoolean(Prefs.KEY_DATA_SIM_ONLY, dataSimOnly);
@@ -964,6 +1035,11 @@ public final class TrioSettings {
         b.putInt(Prefs.capKeyAware(Prefs.KEY_PERF_SCALE, capsule), perfScale);
         b.putInt(Prefs.capKeyAware(Prefs.KEY_PERF_WEIGHT, capsule), perfWeight);
         b.putInt(Prefs.capKeyAware(Prefs.KEY_GLYPH_SCALE, capsule), glyphScale);
+        b.putInt(Prefs.KEY_WIFI_SCALE, wifiScale);
+        b.putBoolean(Prefs.KEY_GLYPH_SCALE_SHADE_SPLIT, glyphScaleShadeSplit);
+        b.putInt(Prefs.KEY_GLYPH_SCALE_SHADE, glyphScaleShade);
+        b.putBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, shadeStyleSplit);
+        b.putInt(Prefs.KEY_SHADE_STYLE, shadeStyle);
         b.putBoolean(Prefs.KEY_BURN_IN_PROTECT, burnInProtect);
         b.putInt(Prefs.KEY_BURN_IN_AMPLITUDE, burnInAmplitude);
         b.putInt(Prefs.KEY_BURN_IN_PERIOD, burnInPeriodSec);
@@ -999,6 +1075,8 @@ public final class TrioSettings {
                 && valueCentred == s.valueCentred
                 && trioStyle == s.trioStyle
                 && dualSim == s.dualSim
+                && tripleSingleSimDual == s.tripleSingleSimDual
+                && force5GA == s.force5GA
                 && signalMode == s.signalMode
                 && stackedSignal == s.stackedSignal
                 && dataSimOnly == s.dataSimOnly
@@ -1050,6 +1128,11 @@ public final class TrioSettings {
                 && perfScale == s.perfScale
                 && perfWeight == s.perfWeight
                 && glyphScale == s.glyphScale
+                && wifiScale == s.wifiScale
+                && glyphScaleShadeSplit == s.glyphScaleShadeSplit
+                && glyphScaleShade == s.glyphScaleShade
+                && shadeStyleSplit == s.shadeStyleSplit
+                && shadeStyle == s.shadeStyle
                 && burnInProtect == s.burnInProtect
                 && burnInAmplitude == s.burnInAmplitude
                 && burnInPeriodSec == s.burnInPeriodSec

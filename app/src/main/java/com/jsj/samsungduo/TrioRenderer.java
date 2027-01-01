@@ -112,7 +112,7 @@ final class TrioRenderer {
      * picked up by the very next frame.
      */
     static void draw(Canvas canvas, View host, TrioState s, TrioSettings cfg) {
-        drawState(canvas, host.getWidth(), host.getHeight(), s, cfg);
+        drawState(canvas, host.getWidth(), host.getHeight(), s, cfg, 0);
     }
 
     /**
@@ -120,13 +120,20 @@ final class TrioRenderer {
      * view to measure: the glyph window of {@code TrioOverlay} is sized by its
      * own layout params, and there is no hooked view behind it to ask.
      */
-    static void drawState(Canvas canvas, int w, int h, TrioState s, TrioSettings cfg) {
+    static void drawState(Canvas canvas, int w, int h, TrioState s, TrioSettings cfg,
+                          int glyphScaleOverride) {
+        drawState(canvas, w, h, s, cfg, glyphScaleOverride, -1);
+    }
+
+    /** ★ v112：额外接受按挂载点覆盖的样式（下拉面板独立样式）。 */
+    static void drawState(Canvas canvas, int w, int h, TrioState s, TrioSettings cfg,
+                          int glyphScaleOverride, int styleOverride) {
         if (w <= 0 || h <= 0 || s == null || cfg == null) {
             return;
         }
         drawInto(canvas, w, h, s.level, s.charging, s.quickCharging, s.powerSave, s.low,
                 s.wifiPresent ? s.wifiLevel : -1, s.mobileLevel, s.slotLevels, s.mobileType,
-                s.foreground(), cfg, true);
+                s.foreground(), cfg, true, glyphScaleOverride, styleOverride);
     }
 
     /**
@@ -138,7 +145,7 @@ final class TrioRenderer {
                          boolean powerSave, boolean low, int wifiLevel, int mobileLevel,
                          int fg, TrioSettings cfg) {
         drawInto(canvas, w, h, level, charging, false, powerSave, low, wifiLevel, mobileLevel,
-                null, null, fg, cfg, true);
+                null, null, fg, cfg, true, 0);
     }
 
     /**
@@ -153,7 +160,18 @@ final class TrioRenderer {
     static void drawInto(Canvas canvas, int w, int h, int level, boolean charging,
                          boolean quickCharging, boolean powerSave, boolean low,
                          int wifiLevel, int mobileLevel, int[] slotLevels, String mobileType,
-                         int fg, TrioSettings cfg, boolean clearWhenDone) {
+                         int fg, TrioSettings cfg, boolean clearWhenDone, int glyphScaleOverride) {
+        drawInto(canvas, w, h, level, charging, quickCharging, powerSave, low,
+                wifiLevel, mobileLevel, slotLevels, mobileType,
+                fg, cfg, clearWhenDone, glyphScaleOverride, -1);
+    }
+
+    /** ★ v112：额外接受按挂载点覆盖的样式（{@code styleOverride < 0} = 用设置主样式）。 */
+    static void drawInto(Canvas canvas, int w, int h, int level, boolean charging,
+                         boolean quickCharging, boolean powerSave, boolean low,
+                         int wifiLevel, int mobileLevel, int[] slotLevels, String mobileType,
+                         int fg, TrioSettings cfg, boolean clearWhenDone,
+                         int glyphScaleOverride, int styleOverride) {
         if (w <= 0 || h <= 0 || cfg == null) {
             return;
         }
@@ -161,7 +179,8 @@ final class TrioRenderer {
         // layout methods below read positions off it instead of re-deriving the
         // switches themselves, which is what used to let the two arrangements
         // drift apart - and let the documentation drift from both.
-        final TrioAppearance appearance = TrioAppearance.of(cfg);
+        final TrioAppearance appearance =
+                TrioAppearance.of(cfg, glyphScaleOverride, styleOverride);
         // ★ 胶囊长度（上游 v1.7.2 同款）：一帧开头先定下本帧要画的额外直线段，
         //   后面 inkScale / 平移 / 所有横向几何都从它派生。预览在 drawInto 之前
         //   自己 set，两个进程不共享。
@@ -176,6 +195,8 @@ final class TrioRenderer {
         //   117×117.5 方盒，min(w/117, h/117.5) 会被高度卡住，胶囊只画到约 54%
         //   宽度、两侧留大片空白 —— 这正是"大小不对"的根因。
         final boolean capsule = appearance.capsule;
+        // ★ v110：三层环走圆环的 INK 盒（正方形），分发到独立绘制分支。
+        final boolean triple = appearance.triple;
         // ★ v73：「整体尺寸」≤100% 时只缩绘制、不动视图 —— 视图那一块是占位，
         //   动了就会挤压原生图标。所以乘在**统一的 scale** 上（与 INK_INSET
         //   同一个位置），描边/弧线/数字/信号点/环内类型字号一起缩。
@@ -183,8 +204,10 @@ final class TrioRenderer {
         // ★ v75：>100% 时视图已随之一起放大（wantWidth 含 scale，否则墨迹
         //   超出视图画布会被 View 自身 canvas 裁掉），这里**不能再乘**
         //   glyphFit —— 双重缩放会让墨迹重新超出视图，前功尽弃。
+        // ★ v109：判定改读 appearance.glyphScale —— 下拉尺寸单独调整时它带的是
+        //   本挂载点的覆盖值，不再全局共判。
         final float scale = inkScale(w, h, capsule, rect)
-                * ((cfg.glyphScale > 100) ? 1f : appearance.glyphFit());
+                * ((appearance.glyphScale > 100) ? 1f : appearance.glyphFit());
         if (scale <= 0f) {
             return;
         }
@@ -228,6 +251,9 @@ final class TrioRenderer {
                     slots, sims, mobileType, role, fg, appearance);
         } else if (rect) {
             drawRectLayout(canvas, level, charging, quickCharging, wifiLevel, mobileLevel,
+                    slots, sims, mobileType, role, fg, appearance);
+        } else if (triple) {
+            drawTripleLayout(canvas, level, charging, quickCharging, wifiLevel, mobileLevel,
                     slots, sims, mobileType, role, fg, appearance);
         } else {
             drawRingLayout(canvas, level, charging, quickCharging, wifiLevel, mobileLevel,
@@ -306,6 +332,149 @@ final class TrioRenderer {
         if (r.drawValue && !r.pairValue) {
             drawValue(canvas, level, fg, a, r.valueInCentre);
         }
+    }
+
+    /**
+     * ★ v110：三层环（移植 FucSuperX {@code SbGlyph.drawRing2}，几何 1:1）。
+     *
+     * <p>左上 15°–230° 电量弧（无缺口），顶部电量数字（充电带小闪电），右上网络
+     * 图标（Wi-Fi / 制式 / 飞机），内部两个同心信号环（外=卡 1、内=卡 2）各 4 段
+     * （84°–219° 均分）。单卡只画外环；飞行模式不画信号环、图标位放飞机。
+     * 现有的「环内显示什么」开关不作用于本布局（独立完整布局）。
+     *
+     * <p>画布已平移缩放到圆环 INK 盒（117×117.5 设计单位），全部用设计单位绘制。
+     */
+    private static void drawTripleLayout(Canvas canvas, int level, boolean charging,
+                                         boolean quickCharging, int wifiLevel, int mobileLevel,
+                                         int[] slotLevels, int sims, String mobileType, int role,
+                                         int fg, TrioAppearance a) {
+        final float sw = a.ringStroke;
+        final float numSize = TrioGeometry.INK_W * 0.245f;
+        final float capNum = numSize * TrioGeometry.CAP_HEIGHT_RATIO;
+        final float cx = TrioGeometry.INK_X + TrioGeometry.INK_W / 2f;
+        final float cy = TrioGeometry.INK_Y + TrioGeometry.INK_H / 2f;
+        // 顶部要给电量数字留空间：FucSuperX 同款 r 上限（height/2 - capNum*0.56）。
+        final float r = Math.min((TrioGeometry.INK_W - sw) / 2f,
+                (cy - TrioGeometry.INK_Y) - capNum * 0.56f);
+        final float d = 2f * r + sw;
+        final int track = withAlpha(fg, a.trackAlpha);
+        final int lit = role;
+
+        // 1) 外圈电量弧 15°→230°（顺时针），无缺口。
+        STROKE.setStrokeWidth(sw);
+        STROKE.setColor(track);
+        arc(canvas, cx, cy, r, 15f, 215f);
+        if (level > 0) {
+            STROKE.setColor(lit);
+            arc(canvas, cx, cy, r, 15f, 215f * Math.min(1f, level / 100f));
+        }
+
+        // 2) 顶部电量数字，字形竖直中心压在环顶；充电闪电在右上外角（见 3.5）。
+        drawTripleNumber(canvas, level, fg, a, cx, cy - r, capNum, numSize);
+
+        // 3) 网络图标右上：飞机 > Wi-Fi > 制式；Wi-Fi 与数据都没有则留空（原版行为）。
+        final float iy = cy - d * 0.026f;
+        if (TrioState.sAirplaneMode) {
+            drawSlotIcon(canvas, cx + d * 0.029f, iy, d * 0.48f / 1.12f, fg);
+        } else if (wifiLevel >= 0) {
+            drawWifiAt(canvas, wifiLevel, fg, a, cx + d * 0.152f, iy, d * 0.44f);
+        } else if (mobileType != null && !mobileType.isEmpty()) {
+            applyWeight(a.typeWeight);
+            final float fitted = fitSize(mobileType, a.typeSize, d * 0.5f, a.typeSuffixScale);
+            drawType(canvas, mobileType, cx + d * 0.126f,
+                    iy + fitted * TrioGeometry.CAP_HEIGHT_RATIO / 2f,
+                    fitted, fg, a, a.typeSuffixScale);
+        }
+
+        // 3.5) 本设备无双 Wi-Fi：原版右上「副 Wi-Fi 小位」复用为充电闪电。
+        // ① 定档后再往外挪一点点、避开主 Wi-Fi：(cx + D*0.40, cy - D*0.38)，墨高 D*0.20；
+        // 未充电时留空。
+        if (charging) {
+            drawTripleBoltAt(canvas, cx + d * 0.40f, cy - d * 0.38f, d * 0.20f,
+                    quickCharging ? TrioGeometry.QUICK_CHARGE : fg);
+        }
+
+        // 4) 双卡信号内环：外=卡 1、内=卡 2，各 4 段（84°–219° 均分）。飞行不画。
+        //    ★ v112：「单卡显示双排信号」开且只有一张卡时，内圈复制该卡的格数，
+        //      让三层环始终呈双排信号；其他样式与关态不受影响。
+        if (TrioState.sAirplaneMode || sims <= 0 || slotLevels == null) {
+            return;
+        }
+        final int rows = (a.tripleSingleSimDual && sims == 1) ? 2 : Math.min(sims, 2);
+        final int singleLv = slotLevels[0] >= 0 ? slotLevels[0] : slotLevels[1];
+        final float ssw = a.arcStroke;
+        final float gap = TrioGeometry.INK_W * 0.068f * 0.35f;
+        final float r1 = r - sw / 2f - gap - ssw / 2f;
+        final float r2 = r1 - ssw - gap;
+        STROKE.setStrokeWidth(ssw);
+        for (int i = 0; i < rows; i++) {
+            final float rr = (i == 0) ? r1 : r2;
+            if (rr <= 0f) {
+                continue;
+            }
+            final int lv = (i < sims && slotLevels[i] >= 0) ? slotLevels[i] : singleLv;
+            final float g = (float) Math.toDegrees(ssw * 1.6f / rr);
+            final float seg = (219f - 84f - 3f * g) / 4f;
+            for (int k = 0; k < 4; k++) {
+                final float a0 = 84f + k * (seg + g);
+                STROKE.setColor(k < lv ? fg : track);
+                arc(canvas, cx, cy, rr, a0, seg);
+            }
+        }
+        STROKE.setStrokeWidth(sw);
+    }
+
+    /**
+     * ★ v110/v112：三层环顶部电量数字。字号固定 INK_W×0.245（原版比例，不跟
+     * 「电量数字大小」设置走）；字形竖直中心在 numCy，始终居中。
+     * v112 起充电闪电画在右上外角「副 Wi-Fi 小位」，数字旁不再并排闪电。
+     */
+    private static void drawTripleNumber(Canvas c, int level, int fg, TrioAppearance a,
+                                         float cx, float numCy, float capNum, float numSize) {
+        applyWeight(a.valueWeight);
+        TEXT.setTextSize(numSize);
+        final String num = String.valueOf(level);
+        final float x = cx - TEXT.measureText(num) / 2f;
+        final float base = numCy + capNum / 2f;
+        TEXT.setColor(fg);
+        TEXT.setTextAlign(Paint.Align.LEFT);
+        c.drawText(num, x, base, TEXT);
+        TEXT.setTextAlign(Paint.Align.CENTER);
+    }
+
+    /**
+     * ★ v112：三层环右上充电闪电，复用 FucSuperX {@code drawRing2} 的双 Wi-Fi
+     * 副图标位并按要求外移放大。{@code (ix, iy)} = 闪电墨盒中心，
+     * {@code size} = 目标墨高。
+     */
+    private static void drawTripleBoltAt(Canvas c, float ix, float iy, float size, int color) {
+        final float sx = size / TrioGeometry.BOLT_INK_W;
+        final float sy = size / TrioGeometry.BOLT_INK_H;
+        final int save = c.save();
+        c.translate(ix - (TrioGeometry.BOLT_INK_X0 + TrioGeometry.BOLT_INK_W / 2f) * sx,
+                iy - (TrioGeometry.BOLT_INK_Y0 + TrioGeometry.BOLT_INK_H / 2f) * sy);
+        c.scale(sx, sy);
+        FILL.setColor(color);
+        c.drawPath(BOLT, FILL);
+        c.restoreToCount(save);
+    }
+
+    /**
+     * ★ v110：把环内 Wi-Fi 弧组参数化画出。(ix, iy) = 图标竖直中心，
+     * size = 目标墨高（原墨高 {@link TrioGeometry#W_INK_H}）。
+     */
+    private static void drawWifiAt(Canvas c, int level, int fg, TrioAppearance a,
+                                   float ix, float iy, float size) {
+        if (level < 0) {
+            return;
+        }
+        final float scale = size / TrioGeometry.W_INK_H;
+        final int save = c.save();
+        c.translate(ix - TrioGeometry.W_CX * scale,
+                iy - (TrioGeometry.W_TOP + TrioGeometry.W_INK_H / 2f) * scale);
+        c.scale(scale, scale);
+        drawWifiArcs(c, level, fg, a);
+        c.restoreToCount(save);
     }
 
     /**
@@ -714,6 +883,21 @@ final class TrioRenderer {
      * the identical group, which is what keeps the Wi-Fi icon the same in both.
      */
     private static void drawWifiArcs(Canvas c, int level, int fg, TrioAppearance a) {
+        // ★ v112：「Wi-Fi 弧大小」——围绕 Wi-Fi 墨盒中心等比缩放整组弧与圆点，
+        // 一处生效覆盖圆环/矩形/胶囊/三层环全部样式；不改动信号弧与整体缩放。
+        final float s = a.wifiScale;
+        final int save;
+        if (Math.abs(s - 1f) > 0.001f) {
+            final float cx = TrioGeometry.W_CX;
+            final float cy = (TrioGeometry.W_TOP - a.arcStroke * 0.5f
+                    + TrioGeometry.WIFI_INK_BOTTOM) * 0.5f;
+            save = c.save();
+            c.translate(cx, cy);
+            c.scale(s, s);
+            c.translate(-cx, -cy);
+        } else {
+            save = 0;
+        }
         STROKE.setStrokeWidth(a.arcStroke);
         STROKE.setColor(fg);
         if (level >= 3) {
@@ -728,6 +912,9 @@ final class TrioRenderer {
         if (level >= 1) {
             FILL.setColor(fg);
             c.drawPath(WIFI_DOT, FILL);
+        }
+        if (save != 0) {
+            c.restoreToCount(save);
         }
     }
 
