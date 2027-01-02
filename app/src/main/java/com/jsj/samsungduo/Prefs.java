@@ -400,10 +400,20 @@ public final class Prefs {
     /** ★ v109：下拉面板独立尺寸（%），仅 {@link #KEY_GLYPH_SCALE_SHADE_SPLIT} 开时生效。 */
     public static final String KEY_GLYPH_SCALE_SHADE = "glyph_scale_shade_pct";
 
+    /** 锁屏尺寸单独调整开关。开时锁屏用 {@link #KEY_GLYPH_SCALE_KEYGUARD}，状态栏/下拉不受影响。 */
+    public static final String KEY_GLYPH_SCALE_KEYGUARD_SPLIT = "glyph_scale_keyguard_split";
+    /** 锁屏独立尺寸（%），仅 {@link #KEY_GLYPH_SCALE_KEYGUARD_SPLIT} 开时生效。 */
+    public static final String KEY_GLYPH_SCALE_KEYGUARD = "glyph_scale_keyguard_pct";
+
     /** ★ v112：下拉面板样式单独选择开关（开时状态栏/锁屏用主样式，下拉用独立样式）。 */
     public static final String KEY_SHADE_STYLE_SPLIT = "shade_style_split";
     /** ★ v112：下拉面板的独立样式（0–3，仅 {@link #KEY_SHADE_STYLE_SPLIT} 开时生效）。 */
     public static final String KEY_SHADE_STYLE = "shade_style";
+
+    /** 锁屏样式单独选择开关（开时状态栏/下拉用主样式或各自独立样式，锁屏用独立样式）。 */
+    public static final String KEY_KEYGUARD_STYLE_SPLIT = "keyguard_style_split";
+    /** 锁屏的独立样式（0–3，仅 {@link #KEY_KEYGUARD_STYLE_SPLIT} 开时生效）。 */
+    public static final String KEY_KEYGUARD_STYLE = "keyguard_style";
 
     // ---- ★ v113：左侧读数（时间 + 网速），仅圆环/矩形/三层环，胶囊除外 ----
     /** 时间移至图标左侧：隐藏系统状态栏左侧时钟，在三合一图标左侧显示时间（靠右）。 */
@@ -414,6 +424,8 @@ public final class Prefs {
     public static final String KEY_LEFT_SPEED_STYLE = "left_speed_style";
     /** 左侧读数大小百分比（60–140），同时作用于时间与网速。 */
     public static final String KEY_LEFT_READOUT_SCALE = "left_readout_scale_pct";
+    /** 左侧时间字重（100–900，步长 100）。 */
+    public static final String KEY_LEFT_READOUT_WEIGHT = "left_readout_weight";
     /** 自定义网速刷新间隔（秒，1–10），默认 3（与三星原生网速一致）。 */
     public static final String KEY_LEFT_SPEED_INTERVAL = "left_speed_interval_sec";
 
@@ -878,14 +890,22 @@ public final class Prefs {
     public static final boolean DEF_GLYPH_SCALE_SHADE_SPLIT = false;
     /** ★ v109：下拉面板独立尺寸默认 100%（与主尺寸一致）。 */
     public static final int DEF_GLYPH_SCALE_SHADE = 100;
+    /** 锁屏尺寸单独调整默认关，独立尺寸默认 100%。 */
+    public static final boolean DEF_GLYPH_SCALE_KEYGUARD_SPLIT = false;
+    public static final int DEF_GLYPH_SCALE_KEYGUARD = 100;
     public static final boolean DEF_SHADE_STYLE_SPLIT = false;
     public static final int DEF_SHADE_STYLE = STYLE_RING;
+    /** 锁屏样式单独选择默认关，独立样式默认圆环。 */
+    public static final boolean DEF_KEYGUARD_STYLE_SPLIT = false;
+    public static final int DEF_KEYGUARD_STYLE = STYLE_RING;
 
     // ★ v113：左侧读数——默认关（不改变现有状态栏布局）。
     public static final boolean DEF_CLOCK_LEFT = false;
     public static final int DEF_LEFT_SPEED_POS = 0;
     public static final int DEF_LEFT_SPEED_STYLE = 0;
     public static final int DEF_LEFT_READOUT_SCALE = 100;
+    /** 左侧时间字重默认 500（与 11.3 现状一致）。 */
+    public static final int DEF_LEFT_READOUT_WEIGHT = 500;
     /** ★ v114：网速刷新间隔默认 3 秒（与三星原生 NetspeedViewController 一致）。 */
     public static final int DEF_LEFT_SPEED_INTERVAL = 3;
     /**
@@ -1063,6 +1083,8 @@ public final class Prefs {
     /** ★ v113：左侧读数（时间 + 网速）大小百分比范围，与 Wi-Fi 弧大小同档。 */
     public static final int MIN_LEFT_READOUT_SCALE = 60;
     public static final int MAX_LEFT_READOUT_SCALE = 140;
+    public static final int MIN_LEFT_READOUT_WEIGHT = 100;
+    public static final int MAX_LEFT_READOUT_WEIGHT = 900;
     /** ★ v114：网速刷新间隔范围（秒）：1 / 2 / 3 三档。 */
     public static final int MIN_LEFT_SPEED_INTERVAL = 1;
     public static final int MAX_LEFT_SPEED_INTERVAL = 3;

@@ -108,6 +108,8 @@ public final class TrioAppearance {
     public final int leftSpeedStyle;
     /** ★ v113：左侧读数大小百分比（60–140）。 */
     public final int leftReadoutScale;
+    /** 左侧时间字重（100–900）。 */
+    public final int leftReadoutWeight;
     /** ★ v114：自定义网速刷新间隔（秒，1–10，默认 3）。 */
     public final int leftSpeedInterval;
 
@@ -221,6 +223,7 @@ public final class TrioAppearance {
         leftSpeedPos = c.leftSpeedPos;
         leftSpeedStyle = c.leftSpeedStyle;
         leftReadoutScale = c.leftReadoutScale;
+        leftReadoutWeight = c.leftReadoutWeight;
         leftSpeedInterval = c.leftSpeedInterval;
 
         roleColors = c.roleColors;

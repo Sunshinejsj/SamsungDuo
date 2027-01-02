@@ -48,6 +48,8 @@
     <string name="left_speed_style_native">系统原生</string>
     <string name="left_readout_scale_title">左侧读数大小</string>
     <string name="left_readout_scale_summary">时间与网速的整体大小，相对图标高度缩放。</string>
+    <string name="left_readout_weight_title">时间字重</string>
+    <string name="left_readout_weight_summary">左侧时间字重。</string>
 
 
 
@@ -159,6 +161,14 @@
     <string name="shade_style_split_summary">打开后，状态栏与锁屏保持主样式，下拉面板使用下方独立样式。</string>
     <string name="shade_style_title">下拉面板样式</string>
     <string name="shade_style_summary">仅作用于下拉面板，不影响状态栏与锁屏。</string>
+    <string name="keyguard_style_split_title">锁屏样式单独选择</string>
+    <string name="keyguard_style_split_summary">锁屏使用独立样式。</string>
+    <string name="keyguard_style_title">锁屏样式</string>
+    <string name="keyguard_style_summary">仅锁屏生效。</string>
+    <string name="glyph_scale_keyguard_split_title">锁屏尺寸单独调整</string>
+    <string name="glyph_scale_keyguard_split_summary">锁屏使用独立尺寸。</string>
+    <string name="glyph_scale_keyguard_title">锁屏图标尺寸</string>
+    <string name="glyph_scale_keyguard_summary">仅锁屏生效。</string>
 
     <string name="perf_temp_title">电池温度</string>
     <string name="perf_temp_summary">在电池图标旁显示电池温度。</string>

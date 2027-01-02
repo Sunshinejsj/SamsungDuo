@@ -2687,6 +2687,19 @@ final class TrioRenderer {
     private static final Paint READOUT_SMALL = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final android.graphics.Rect READOUT_RECT = new android.graphics.Rect();
     private static boolean sReadoutPaints;
+    private static int sReadoutClockWeight = -1;
+
+    /** 时间字重按需更新，避免每帧重建 Typeface。 */
+    private static void applyReadoutClockWeight(int weight) {
+        final int w = Math.max(Prefs.MIN_LEFT_READOUT_WEIGHT,
+                Math.min(Prefs.MAX_LEFT_READOUT_WEIGHT, weight));
+        if (w == sReadoutClockWeight) {
+            return;
+        }
+        sReadoutClockWeight = w;
+        final Typeface sans = Typeface.create("sans-serif", Typeface.NORMAL);
+        READOUT_CLOCK.setTypeface(Typeface.create(sans, w, false));
+    }
 
     private static void ensureReadoutPaints() {
         if (sReadoutPaints) {
@@ -2703,8 +2716,9 @@ final class TrioRenderer {
     }
 
     /** 左侧读数（时间 + 网速）在不换行不挪位前提下的列宽。 */
-    static float leftReadoutWidth(float heightPx, boolean hasSpeed) {
+    static float leftReadoutWidth(float heightPx, boolean hasSpeed, int clockWeight) {
         ensureReadoutPaints();
+        applyReadoutClockWeight(clockWeight);
         if (heightPx <= 0f) {
             return 0f;
         }
@@ -2748,8 +2762,9 @@ final class TrioRenderer {
      */
     static void drawLeftReadout(Canvas c, float width, float rowH, float heightPx,
                                 String clock, String speed, int color,
-                                boolean hasSpeed, boolean speedOnTop) {
+                                boolean hasSpeed, boolean speedOnTop, int clockWeight) {
         ensureReadoutPaints();
+        applyReadoutClockWeight(clockWeight);
         if (width <= 0f || rowH <= 0f || heightPx <= 0f) {
             return;
         }

@@ -221,10 +221,18 @@ public final class TrioSettings {
     public boolean glyphScaleShadeSplit;
     /** ★ v109：下拉面板独立尺寸（%），仅 {@link #glyphScaleShadeSplit} 开时生效。 */
     public int glyphScaleShade;
+    /** 锁屏尺寸单独调整（开关）。开时锁屏用 {@link #glyphScaleKeyguard}。 */
+    public boolean glyphScaleKeyguardSplit;
+    /** 锁屏独立尺寸（%），仅 {@link #glyphScaleKeyguardSplit} 开时生效。 */
+    public int glyphScaleKeyguard;
     /** ★ v112：下拉面板样式单独选择开关。 */
     public boolean shadeStyleSplit;
     /** ★ v112：下拉面板独立样式（0–3），仅 {@link #shadeStyleSplit} 开时生效。 */
     public int shadeStyle;
+    /** 锁屏样式单独选择开关。 */
+    public boolean keyguardStyleSplit;
+    /** 锁屏独立样式（0–3），仅 {@link #keyguardStyleSplit} 开时生效。 */
+    public int keyguardStyle;
     /** ★ v113：时间移至图标左侧（隐藏系统左侧时钟，在三合一图标左侧显示时间）。 */
     public boolean clockLeft;
     /** ★ v113：左侧网速位置：0=网速在上、1=网速在下、2=不显示网速。 */
@@ -233,6 +241,8 @@ public final class TrioSettings {
     public int leftSpeedStyle;
     /** ★ v113：左侧读数（时间 + 网速）大小百分比，60–140。 */
     public int leftReadoutScale;
+    /** 左侧时间字重（100–900，步长 100）。 */
+    public int leftReadoutWeight;
     /** ★ v114：自定义网速刷新间隔（秒，1–10，默认 3）。 */
     public int leftSpeedInterval;
 
@@ -317,12 +327,17 @@ public final class TrioSettings {
         s.wifiScale = Prefs.DEF_WIFI_SCALE;
         s.glyphScaleShadeSplit = Prefs.DEF_GLYPH_SCALE_SHADE_SPLIT;
         s.glyphScaleShade = Prefs.DEF_GLYPH_SCALE_SHADE;
+        s.glyphScaleKeyguardSplit = Prefs.DEF_GLYPH_SCALE_KEYGUARD_SPLIT;
+        s.glyphScaleKeyguard = Prefs.DEF_GLYPH_SCALE_KEYGUARD;
         s.shadeStyleSplit = Prefs.DEF_SHADE_STYLE_SPLIT;
         s.shadeStyle = Prefs.DEF_SHADE_STYLE;
+        s.keyguardStyleSplit = Prefs.DEF_KEYGUARD_STYLE_SPLIT;
+        s.keyguardStyle = Prefs.DEF_KEYGUARD_STYLE;
         s.clockLeft = Prefs.DEF_CLOCK_LEFT;
         s.leftSpeedPos = Prefs.DEF_LEFT_SPEED_POS;
         s.leftSpeedStyle = Prefs.DEF_LEFT_SPEED_STYLE;
         s.leftReadoutScale = Prefs.DEF_LEFT_READOUT_SCALE;
+        s.leftReadoutWeight = Prefs.DEF_LEFT_READOUT_WEIGHT;
         s.leftSpeedInterval = Prefs.DEF_LEFT_SPEED_INTERVAL;
         s.burnInProtect = Prefs.DEF_BURN_IN_PROTECT;
         s.burnInAmplitude = Prefs.DEF_BURN_IN_AMPLITUDE;
@@ -494,9 +509,19 @@ public final class TrioSettings {
         s.glyphScaleShade = Prefs.clamp(
                 p.getInt(Prefs.KEY_GLYPH_SCALE_SHADE, Prefs.DEF_GLYPH_SCALE_SHADE),
                 Prefs.MIN_GLYPH_SCALE, glyphScaleCap);
+        s.glyphScaleKeyguardSplit = p.getBoolean(
+                Prefs.KEY_GLYPH_SCALE_KEYGUARD_SPLIT, Prefs.DEF_GLYPH_SCALE_KEYGUARD_SPLIT);
+        s.glyphScaleKeyguard = Prefs.clamp(
+                p.getInt(Prefs.KEY_GLYPH_SCALE_KEYGUARD, Prefs.DEF_GLYPH_SCALE_KEYGUARD),
+                Prefs.MIN_GLYPH_SCALE, glyphScaleCap);
         s.shadeStyleSplit = p.getBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, Prefs.DEF_SHADE_STYLE_SPLIT);
         s.shadeStyle = Prefs.clamp(
                 p.getInt(Prefs.KEY_SHADE_STYLE, Prefs.DEF_SHADE_STYLE),
+                Prefs.MIN_TRIO_STYLE, Prefs.MAX_TRIO_STYLE);
+        s.keyguardStyleSplit = p.getBoolean(
+                Prefs.KEY_KEYGUARD_STYLE_SPLIT, Prefs.DEF_KEYGUARD_STYLE_SPLIT);
+        s.keyguardStyle = Prefs.clamp(
+                p.getInt(Prefs.KEY_KEYGUARD_STYLE, Prefs.DEF_KEYGUARD_STYLE),
                 Prefs.MIN_TRIO_STYLE, Prefs.MAX_TRIO_STYLE);
         s.clockLeft = p.getBoolean(Prefs.KEY_CLOCK_LEFT, Prefs.DEF_CLOCK_LEFT);
         s.leftSpeedPos = Prefs.clamp(
@@ -508,6 +533,9 @@ public final class TrioSettings {
         s.leftReadoutScale = Prefs.clamp(
                 p.getInt(Prefs.KEY_LEFT_READOUT_SCALE, Prefs.DEF_LEFT_READOUT_SCALE),
                 Prefs.MIN_LEFT_READOUT_SCALE, Prefs.MAX_LEFT_READOUT_SCALE);
+        s.leftReadoutWeight = Prefs.clamp(
+                p.getInt(Prefs.KEY_LEFT_READOUT_WEIGHT, Prefs.DEF_LEFT_READOUT_WEIGHT),
+                Prefs.MIN_LEFT_READOUT_WEIGHT, Prefs.MAX_LEFT_READOUT_WEIGHT);
         s.leftSpeedInterval = Prefs.clamp(
                 p.getInt(Prefs.KEY_LEFT_SPEED_INTERVAL, Prefs.DEF_LEFT_SPEED_INTERVAL),
                 Prefs.MIN_LEFT_SPEED_INTERVAL, Prefs.MAX_LEFT_SPEED_INTERVAL);
@@ -669,12 +697,17 @@ public final class TrioSettings {
         s.wifiScale = wifiScale;
         s.glyphScaleShadeSplit = glyphScaleShadeSplit;
         s.glyphScaleShade = glyphScaleShade;
+        s.glyphScaleKeyguardSplit = glyphScaleKeyguardSplit;
+        s.glyphScaleKeyguard = glyphScaleKeyguard;
         s.shadeStyleSplit = shadeStyleSplit;
         s.shadeStyle = shadeStyle;
+        s.keyguardStyleSplit = keyguardStyleSplit;
+        s.keyguardStyle = keyguardStyle;
         s.clockLeft = clockLeft;
         s.leftSpeedPos = leftSpeedPos;
         s.leftSpeedStyle = leftSpeedStyle;
         s.leftReadoutScale = leftReadoutScale;
+        s.leftReadoutWeight = leftReadoutWeight;
         s.leftSpeedInterval = leftSpeedInterval;
         s.burnInProtect = burnInProtect;
         s.burnInAmplitude = burnInAmplitude;
@@ -764,14 +797,23 @@ public final class TrioSettings {
                 glyphScaleShadeSplit = src.glyphScaleShadeSplit; return true;
             case Prefs.KEY_GLYPH_SCALE_SHADE:
                 glyphScaleShade = src.glyphScaleShade; return true;
+            case Prefs.KEY_GLYPH_SCALE_KEYGUARD_SPLIT:
+                glyphScaleKeyguardSplit = src.glyphScaleKeyguardSplit; return true;
+            case Prefs.KEY_GLYPH_SCALE_KEYGUARD:
+                glyphScaleKeyguard = src.glyphScaleKeyguard; return true;
             case Prefs.KEY_SHADE_STYLE_SPLIT:
                 shadeStyleSplit = src.shadeStyleSplit; return true;
             case Prefs.KEY_SHADE_STYLE:
                 shadeStyle = src.shadeStyle; return true;
+            case Prefs.KEY_KEYGUARD_STYLE_SPLIT:
+                keyguardStyleSplit = src.keyguardStyleSplit; return true;
+            case Prefs.KEY_KEYGUARD_STYLE:
+                keyguardStyle = src.keyguardStyle; return true;
             case Prefs.KEY_CLOCK_LEFT: clockLeft = src.clockLeft; return true;
             case Prefs.KEY_LEFT_SPEED_POS: leftSpeedPos = src.leftSpeedPos; return true;
             case Prefs.KEY_LEFT_SPEED_STYLE: leftSpeedStyle = src.leftSpeedStyle; return true;
             case Prefs.KEY_LEFT_READOUT_SCALE: leftReadoutScale = src.leftReadoutScale; return true;
+            case Prefs.KEY_LEFT_READOUT_WEIGHT: leftReadoutWeight = src.leftReadoutWeight; return true;
             case Prefs.KEY_LEFT_SPEED_INTERVAL: leftSpeedInterval = src.leftSpeedInterval; return true;
             case Prefs.KEY_BURN_IN_PROTECT: burnInProtect = src.burnInProtect; return true;
             case Prefs.KEY_BURN_IN_AMPLITUDE: burnInAmplitude = src.burnInAmplitude; return true;
@@ -930,9 +972,19 @@ public final class TrioSettings {
         s.glyphScaleShade = Prefs.clamp(
                 bundle.getInt(Prefs.KEY_GLYPH_SCALE_SHADE, Prefs.DEF_GLYPH_SCALE_SHADE),
                 Prefs.MIN_GLYPH_SCALE, bundleScaleCap);
+        s.glyphScaleKeyguardSplit = bundle.getBoolean(
+                Prefs.KEY_GLYPH_SCALE_KEYGUARD_SPLIT, Prefs.DEF_GLYPH_SCALE_KEYGUARD_SPLIT);
+        s.glyphScaleKeyguard = Prefs.clamp(
+                bundle.getInt(Prefs.KEY_GLYPH_SCALE_KEYGUARD, Prefs.DEF_GLYPH_SCALE_KEYGUARD),
+                Prefs.MIN_GLYPH_SCALE, bundleScaleCap);
         s.shadeStyleSplit = bundle.getBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, Prefs.DEF_SHADE_STYLE_SPLIT);
         s.shadeStyle = Prefs.clamp(
                 bundle.getInt(Prefs.KEY_SHADE_STYLE, Prefs.DEF_SHADE_STYLE),
+                Prefs.MIN_TRIO_STYLE, Prefs.MAX_TRIO_STYLE);
+        s.keyguardStyleSplit = bundle.getBoolean(
+                Prefs.KEY_KEYGUARD_STYLE_SPLIT, Prefs.DEF_KEYGUARD_STYLE_SPLIT);
+        s.keyguardStyle = Prefs.clamp(
+                bundle.getInt(Prefs.KEY_KEYGUARD_STYLE, Prefs.DEF_KEYGUARD_STYLE),
                 Prefs.MIN_TRIO_STYLE, Prefs.MAX_TRIO_STYLE);
         s.clockLeft = bundle.getBoolean(Prefs.KEY_CLOCK_LEFT, Prefs.DEF_CLOCK_LEFT);
         s.leftSpeedPos = Prefs.clamp(
@@ -944,6 +996,9 @@ public final class TrioSettings {
         s.leftReadoutScale = Prefs.clamp(
                 bundle.getInt(Prefs.KEY_LEFT_READOUT_SCALE, Prefs.DEF_LEFT_READOUT_SCALE),
                 Prefs.MIN_LEFT_READOUT_SCALE, Prefs.MAX_LEFT_READOUT_SCALE);
+        s.leftReadoutWeight = Prefs.clamp(
+                bundle.getInt(Prefs.KEY_LEFT_READOUT_WEIGHT, Prefs.DEF_LEFT_READOUT_WEIGHT),
+                Prefs.MIN_LEFT_READOUT_WEIGHT, Prefs.MAX_LEFT_READOUT_WEIGHT);
         s.leftSpeedInterval = Prefs.clamp(
                 bundle.getInt(Prefs.KEY_LEFT_SPEED_INTERVAL, Prefs.DEF_LEFT_SPEED_INTERVAL),
                 Prefs.MIN_LEFT_SPEED_INTERVAL, Prefs.MAX_LEFT_SPEED_INTERVAL);
@@ -1089,12 +1144,17 @@ public final class TrioSettings {
         b.putInt(Prefs.KEY_WIFI_SCALE, wifiScale);
         b.putBoolean(Prefs.KEY_GLYPH_SCALE_SHADE_SPLIT, glyphScaleShadeSplit);
         b.putInt(Prefs.KEY_GLYPH_SCALE_SHADE, glyphScaleShade);
+        b.putBoolean(Prefs.KEY_GLYPH_SCALE_KEYGUARD_SPLIT, glyphScaleKeyguardSplit);
+        b.putInt(Prefs.KEY_GLYPH_SCALE_KEYGUARD, glyphScaleKeyguard);
         b.putBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, shadeStyleSplit);
         b.putInt(Prefs.KEY_SHADE_STYLE, shadeStyle);
+        b.putBoolean(Prefs.KEY_KEYGUARD_STYLE_SPLIT, keyguardStyleSplit);
+        b.putInt(Prefs.KEY_KEYGUARD_STYLE, keyguardStyle);
         b.putBoolean(Prefs.KEY_CLOCK_LEFT, clockLeft);
         b.putInt(Prefs.KEY_LEFT_SPEED_POS, leftSpeedPos);
         b.putInt(Prefs.KEY_LEFT_SPEED_STYLE, leftSpeedStyle);
         b.putInt(Prefs.KEY_LEFT_READOUT_SCALE, leftReadoutScale);
+        b.putInt(Prefs.KEY_LEFT_READOUT_WEIGHT, leftReadoutWeight);
         b.putInt(Prefs.KEY_LEFT_SPEED_INTERVAL, leftSpeedInterval);
         b.putBoolean(Prefs.KEY_BURN_IN_PROTECT, burnInProtect);
         b.putInt(Prefs.KEY_BURN_IN_AMPLITUDE, burnInAmplitude);
@@ -1187,12 +1247,17 @@ public final class TrioSettings {
                 && wifiScale == s.wifiScale
                 && glyphScaleShadeSplit == s.glyphScaleShadeSplit
                 && glyphScaleShade == s.glyphScaleShade
+                && glyphScaleKeyguardSplit == s.glyphScaleKeyguardSplit
+                && glyphScaleKeyguard == s.glyphScaleKeyguard
                 && shadeStyleSplit == s.shadeStyleSplit
                 && shadeStyle == s.shadeStyle
+                && keyguardStyleSplit == s.keyguardStyleSplit
+                && keyguardStyle == s.keyguardStyle
                 && clockLeft == s.clockLeft
                 && leftSpeedPos == s.leftSpeedPos
                 && leftSpeedStyle == s.leftSpeedStyle
                 && leftReadoutScale == s.leftReadoutScale
+                && leftReadoutWeight == s.leftReadoutWeight
                 && leftSpeedInterval == s.leftSpeedInterval
                 && burnInProtect == s.burnInProtect
                 && burnInAmplitude == s.burnInAmplitude

@@ -48,6 +48,8 @@
     <string name="left_speed_style_native">System native</string>
     <string name="left_readout_scale_title">Left readout size</string>
     <string name="left_readout_scale_summary">Overall size of the time and speed, relative to the icon height.</string>
+    <string name="left_readout_weight_title">Clock weight</string>
+    <string name="left_readout_weight_summary">Weight of the left-side clock.</string>
 
 
 
@@ -157,6 +159,14 @@
     <string name="shade_style_split_summary">When on, the status bar and keyguard keep the main style while the pull-down shade uses its own style below.</string>
     <string name="shade_style_title">Shade style</string>
     <string name="shade_style_summary">Applies to the pull-down shade only; status bar and keyguard are unaffected.</string>
+    <string name="keyguard_style_split_title">Separate lock screen style</string>
+    <string name="keyguard_style_split_summary">Use a separate style on lock screen.</string>
+    <string name="keyguard_style_title">Lock screen style</string>
+    <string name="keyguard_style_summary">Lock screen only.</string>
+    <string name="glyph_scale_keyguard_split_title">Separate lock screen size</string>
+    <string name="glyph_scale_keyguard_split_summary">Use a separate size on lock screen.</string>
+    <string name="glyph_scale_keyguard_title">Lock screen icon size</string>
+    <string name="glyph_scale_keyguard_summary">Lock screen only.</string>
 
     <string name="perf_temp_title">Battery temperature</string>
     <string name="perf_temp_summary">Shows the battery temperature next to the battery icon.</string>

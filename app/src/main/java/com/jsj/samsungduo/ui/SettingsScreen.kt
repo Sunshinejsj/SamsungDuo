@@ -889,6 +889,31 @@ private fun LazyListScope.generalTab(
                     onSelectedIndexChange = { index -> update { it.setShadeStyle(index) } },
                 )
             }
+            SwitchPreference(
+                checked = settings.keyguardStyleSplit,
+                onCheckedChange = { value -> update { it.setKeyguardStyleSplit(value) } },
+                title = stringResource(R.string.keyguard_style_split_title),
+                summary = stringResource(R.string.keyguard_style_split_summary),
+                enabled = a.glyph,
+                insideMargin = SettingsItemMargin,
+            )
+            if (settings.keyguardStyleSplit) {
+                val keyguardStyles = listOf(
+                    stringResource(R.string.trio_style_ring),
+                    stringResource(R.string.trio_style_rect),
+                    stringResource(R.string.trio_style_capsule),
+                    stringResource(R.string.trio_style_triple),
+                )
+                OverlayDropdownPreference(
+                    items = keyguardStyles,
+                    selectedIndex = settings.keyguardStyle.coerceIn(0, keyguardStyles.lastIndex),
+                    title = stringResource(R.string.keyguard_style_title),
+                    summary = stringResource(R.string.keyguard_style_summary),
+                    insideMargin = SettingsItemMargin,
+                    enabled = a.glyph,
+                    onSelectedIndexChange = { index -> update { it.setKeyguardStyle(index) } },
+                )
+            }
             // ★ v112：三层环专属——单卡时也画双排信号（内圈复制该卡）。
             if (a.triple) {
                 SwitchPreference(
@@ -1278,6 +1303,27 @@ private fun LazyListScope.geometryTab(
                     onValueChange = { v -> update { it.setGlyphScaleShade(v) } },
                 )
             }
+            SwitchPreference(
+                checked = settings.glyphScaleKeyguardSplit,
+                onCheckedChange = { value -> update { it.setGlyphScaleKeyguardSplit(value) } },
+                title = stringResource(R.string.glyph_scale_keyguard_split_title),
+                summary = stringResource(R.string.glyph_scale_keyguard_split_summary),
+                enabled = a.glyph,
+                insideMargin = SettingsItemMargin,
+            )
+            if (settings.glyphScaleKeyguardSplit) {
+                IntSlider(
+                    value = settings.glyphScaleKeyguard.coerceIn(
+                        Prefs.MIN_GLYPH_SCALE, glyphScaleCap),
+                    min = Prefs.MIN_GLYPH_SCALE,
+                    max = glyphScaleCap,
+                    title = stringResource(R.string.glyph_scale_keyguard_title),
+                    summary = stringResource(R.string.glyph_scale_keyguard_summary),
+                    valueTextSuffix = "%",
+                    enabled = a.glyph,
+                    onValueChange = { v -> update { it.setGlyphScaleKeyguard(v) } },
+                )
+            }
             // ★ v105（2026-10-23 用户要求）：胶囊长度从「常规」页移到「尺寸」页本卡，
             //   与整体尺寸同组。胶囊专属（仅胶囊样式出现）：只加长两端圆角之间的
             //   直线段，胶囊随之变宽，圆角与高度不变。负值缩短。
@@ -1397,6 +1443,17 @@ private fun LazyListScope.geometryTab(
                     valueTextSuffix = "%",
                     enabled = a.glyph,
                     onValueChange = { v -> update { it.setLeftReadoutScale(v) } },
+                )
+                IntSlider(
+                    value = settings.leftReadoutWeight.coerceIn(
+                        Prefs.MIN_LEFT_READOUT_WEIGHT, Prefs.MAX_LEFT_READOUT_WEIGHT),
+                    min = Prefs.MIN_LEFT_READOUT_WEIGHT,
+                    max = Prefs.MAX_LEFT_READOUT_WEIGHT,
+                    title = stringResource(R.string.left_readout_weight_title),
+                    summary = stringResource(R.string.left_readout_weight_summary),
+                    step = WEIGHT_STEP,
+                    enabled = a.glyph,
+                    onValueChange = { v -> update { it.setLeftReadoutWeight(v) } },
                 )
             }
         }

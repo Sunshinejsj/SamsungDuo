@@ -69,11 +69,14 @@ class SettingsRepository(context: Context) {
     fun setForce5GA(value: Boolean) = writeBoolean(Prefs.KEY_FORCE_5GA, value)
     fun setShadeStyleSplit(value: Boolean) = writeBoolean(Prefs.KEY_SHADE_STYLE_SPLIT, value)
     fun setShadeStyle(value: Int) = writeInt(Prefs.KEY_SHADE_STYLE, value)
+    fun setKeyguardStyleSplit(value: Boolean) = writeBoolean(Prefs.KEY_KEYGUARD_STYLE_SPLIT, value)
+    fun setKeyguardStyle(value: Int) = writeInt(Prefs.KEY_KEYGUARD_STYLE, value)
     // ★ v113：左侧读数（时间 + 网速）
     fun setClockLeft(value: Boolean) = writeBoolean(Prefs.KEY_CLOCK_LEFT, value)
     fun setLeftSpeedPos(value: Int) = writeInt(Prefs.KEY_LEFT_SPEED_POS, value)
     fun setLeftSpeedStyle(value: Int) = writeInt(Prefs.KEY_LEFT_SPEED_STYLE, value)
     fun setLeftReadoutScale(value: Int) = writeInt(Prefs.KEY_LEFT_READOUT_SCALE, value)
+    fun setLeftReadoutWeight(value: Int) = writeInt(Prefs.KEY_LEFT_READOUT_WEIGHT, value)
     fun setLeftSpeedInterval(value: Int) = writeInt(Prefs.KEY_LEFT_SPEED_INTERVAL, value)
     fun setValueCentred(value: Boolean) = writeBoolean(key(Prefs.KEY_VALUE_CENTRED), value)
     /** 0 = hidden, 1 = inside the ring, 2 = outside it. */
@@ -191,6 +194,11 @@ class SettingsRepository(context: Context) {
         writeBoolean(Prefs.KEY_GLYPH_SCALE_SHADE_SPLIT, value)
     /** ★ v109：下拉面板独立尺寸（%）。 */
     fun setGlyphScaleShade(value: Int) = writeInt(Prefs.KEY_GLYPH_SCALE_SHADE, value)
+    /** 锁屏尺寸单独调整开关。 */
+    fun setGlyphScaleKeyguardSplit(value: Boolean) =
+        writeBoolean(Prefs.KEY_GLYPH_SCALE_KEYGUARD_SPLIT, value)
+    /** 锁屏独立尺寸（%）。 */
+    fun setGlyphScaleKeyguard(value: Int) = writeInt(Prefs.KEY_GLYPH_SCALE_KEYGUARD, value)
     fun setBurnInProtect(value: Boolean) = writeBoolean(Prefs.KEY_BURN_IN_PROTECT, value)
     fun setBurnInAmplitude(value: Int) = writeInt(Prefs.KEY_BURN_IN_AMPLITUDE, value)
     fun setBurnInPeriod(value: Int) = writeInt(Prefs.KEY_BURN_IN_PERIOD, value)

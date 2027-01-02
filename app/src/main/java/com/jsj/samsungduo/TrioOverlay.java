@@ -156,12 +156,15 @@ public final class TrioOverlay {
     }
 
     /**
-     * ★ v112：本实例生效的样式。「下拉面板样式单独选择」开且本实例挂在下拉面板时
-     * 用独立样式；状态栏/锁屏始终用主样式。
+     * 本实例生效的样式。「下拉面板样式单独选择」开且挂在下拉面板时用
+     * {@code shadeStyle}；「锁屏样式单独选择」开且挂在锁屏时用 {@code keyguardStyle}；
+     * 其余用主样式 {@code trioStyle}。
      */
     private int instanceStyle() {
         final TrioSettings cfg = TrioConfig.get();
-        return (cfg.shadeStyleSplit && shadeRow) ? cfg.shadeStyle : cfg.trioStyle;
+        return (cfg.shadeStyleSplit && shadeRow) ? cfg.shadeStyle
+                : (cfg.keyguardStyleSplit && keyguardRow) ? cfg.keyguardStyle
+                : cfg.trioStyle;
     }
 
     /** ★ 胶囊样式：墨迹盒接近 2:1，宿主尺寸要按宽扁比例另算。 */
@@ -237,7 +240,9 @@ public final class TrioOverlay {
     private int instanceGlyphScale() {
         final TrioSettings cfg = TrioConfig.get();
         final int scale = (cfg.glyphScaleShadeSplit && shadeRow)
-                ? cfg.glyphScaleShade : cfg.glyphScale;
+                ? cfg.glyphScaleShade
+                : (cfg.glyphScaleKeyguardSplit && keyguardRow)
+                        ? cfg.glyphScaleKeyguard : cfg.glyphScale;
         return (scale > 100 && isLandscapeNow()) ? 100 : scale;
     }
     /**
@@ -845,10 +850,9 @@ public final class TrioOverlay {
                 return false;
             }
             final float density = statusBarRoot.getResources().getDisplayMetrics().density;
-            // ★ v77：是否锁屏那一行。实机日志实测三处容器：锁屏 75×63、
-            //   状态栏 205×90、下拉 253×84 —— 锁屏最小，130%（124px）在它上面
-            //   放不下、会被窗口边界切掉。用户明确要求：**锁屏最大 100%，
-            //   下拉与状态栏照样 130%**。
+            // 是否锁屏那一行。实机日志实测三处容器：锁屏 75×63、
+            // 状态栏 205×90、下拉 253×84 —— 锁屏最小。
+            // 现锁屏尺寸/样式均可独立调整；未单独开启时与状态栏同档，行高硬上限仍生效。
             final String rootName = (statusBarRoot == null)
                     ? "" : statusBarRoot.getClass().getSimpleName();
             final boolean keyguardRow = "KeyguardStatusBarView".equals(rootName);
@@ -874,12 +878,9 @@ public final class TrioOverlay {
             //   视图边长要把 TrioRenderer.INK_INSET 的防贴边余量补回来，
             //   否则加了余量图形会跟着缩 6%。
             //   用户要求：只为"上下不再被裁"，不要顺便把图标收小。
-            // ★ v77：锁屏把目标墨迹边长压回 100%（= GLYPH_WIDTH_TREE_DP）。
-            //   下拉与状态栏不受影响、仍由「整体尺寸」控制。只压这一个数，其余逻辑不动。
-            float wantInk = wantWidth();
-            if (keyguardRow && wantInk > GLYPH_WIDTH_TREE_DP) {
-                wantInk = GLYPH_WIDTH_TREE_DP;
-            }
+            // ★ 取消 v77 的锁屏 100% 强制压回：锁屏改由「锁屏尺寸单独调整」控制，
+            //   未开启时与状态栏同档；行高硬上限仍保留。
+            final float wantInk = wantWidth();
             int w = TrioRenderer.viewEdgeForInk(wantInk * density);
             // ★ v76 已撤回：这里曾经改成 `if (containerW > 0 && !overCap)`（>100% 时
             //   跳过宽度兜底）。结果是锁屏从 93px 跳到 124px，随后一路引出"被窗口
@@ -1078,7 +1079,8 @@ public final class TrioOverlay {
                 if (wantReadout && sideReadout != null) {
                     changed |= applySideLp(sideReadout,
                             Math.round(TrioRenderer.leftReadoutWidth(
-                                    readoutHeightPx(app), leftReadoutHasSpeed(app))),
+                                    readoutHeightPx(app), leftReadoutHasSpeed(app),
+                                    app.leftReadoutWeight)),
                             Math.max(rowHNow, 1), 0, 0);
                 }
                 attachedGlyphScale = instanceGlyphScale();
@@ -1132,7 +1134,7 @@ public final class TrioOverlay {
                 sideReadout = new SideView(statusBarRoot.getContext(), SIDE_READOUT);
                 addSideView(parent, sideReadout,
                         Math.round(TrioRenderer.leftReadoutWidth(
-                                readoutH, leftReadoutHasSpeed(app))),
+                                readoutH, leftReadoutHasSpeed(app), app.leftReadoutWeight)),
                         Math.max(rowH, 1), 0, 0);
             }
             if (wantSignal) {
@@ -3064,11 +3066,12 @@ public final class TrioOverlay {
                     final float heightPx = readoutHeightPx(app);
                     final int rowH = (getHeight() > 0) ? getHeight()
                             : (lastHeightBase > 0 ? lastHeightBase : 1);
-                    ensureBox(Math.round(TrioRenderer.leftReadoutWidth(heightPx, hasSpeed)), rowH);
+                    ensureBox(Math.round(TrioRenderer.leftReadoutWidth(
+                            heightPx, hasSpeed, app.leftReadoutWeight)), rowH);
                     if (getWidth() > 0 && getHeight() > 0) {
                         TrioRenderer.drawLeftReadout(canvas, getWidth(), getHeight(), heightPx,
                                 clockLeftText(), readoutSpeed, state.foreground(), hasSpeed,
-                                app.leftSpeedPos == Prefs.SPEED_POS_TOP);
+                                app.leftSpeedPos == Prefs.SPEED_POS_TOP, app.leftReadoutWeight);
                     }
                 } else {
                     // ★ v76：盒高统一；文字底边对齐信号条底边（信号条不动）。
